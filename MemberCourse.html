@@ -1,0 +1,2510 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>River Church Middle Course</title>
+<!--
+  ╔══════════════════════════════════════════════════════════════╗
+  ║  ADMIN ACCESS                                                ║
+  ║  Username : admin                                            ║
+  ║  Password : (set in ADMIN_PASSWORD_HASH below)               ║
+  ║                                                              ║
+  ║  To change the admin password:                               ║
+  ║  1. Open browser console on this page                        ║
+  ║  2. Run:  generateHash('yourNewPassword')                    ║
+  ║  3. Copy the output and replace ADMIN_PASSWORD_HASH below    ║
+  ╚══════════════════════════════════════════════════════════════╝
+-->
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --navy: #1f3558; --blue: #2e6bb4; --light-gray: #d8d9da;
+    --white: #ffffff; --navy-light: #2a4570; --blue-light: #4a85cc;
+    --navy-dark: #152440; --success: #2d8a5e; --danger: #c0392b;
+    --warning: #b45309; --bg: #f4f6fa; --text: #1a1a2e; --text-muted: #5a6a80;
+    --card-shadow: 0 4px 24px rgba(31,53,88,0.10); --radius: 14px; --radius-sm: 8px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+  h1, h2, h3 { font-family: 'Playfair Display', serif; }
+  .screen { display: none; min-height: 100vh; }
+  .screen.active { display: flex; flex-direction: column; }
+
+  /* ── AUTH ── */
+  #auth-screen {
+    background: linear-gradient(145deg, var(--navy-dark) 0%, var(--navy) 55%, var(--navy-light) 100%);
+    align-items: center; justify-content: center; padding: 2rem;
+  }
+  .auth-card {
+    background: var(--white); border-radius: 22px; padding: 2.5rem 2.5rem 2rem;
+    width: 100%; max-width: 420px; box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+  }
+  .auth-logo { text-align: center; margin-bottom: 2rem; }
+  .auth-logo .brand-img-wrap {
+    width: 90px; height: 90px; border-radius: 22px; overflow: hidden;
+    display: inline-flex; align-items: center; justify-content: center;
+    margin-bottom: 1rem; background: var(--white); padding: ,3px;
+  }
+  .auth-logo .brand-img-wrap img { width: 100%; height: 100%; object-fit: contain; }
+  .auth-logo h1 { font-size: 1.6rem; color: var(--navy); margin-bottom: 0.25rem; }
+  .auth-logo p  { font-size: 0.85rem; color: var(--text-muted); }
+  .auth-tabs {
+    display: flex; background: var(--bg); border-radius: var(--radius-sm);
+    padding: 4px; margin-bottom: 1.5rem; gap: 4px;
+  }
+  .auth-tab {
+    flex: 1; padding: 0.5rem; border: none; background: transparent;
+    border-radius: 6px; font-family: 'DM Sans', sans-serif; font-size: 0.875rem;
+    font-weight: 500; color: var(--text-muted); cursor: pointer; transition: all 0.2s;
+  }
+  .auth-tab.active { background: var(--white); color: var(--navy); box-shadow: 0 1px 4px rgba(0,0,0,0.12); }
+  .form-group { margin-bottom: 1rem; }
+  .form-group label {
+    display: block; font-size: 0.82rem; font-weight: 500; color: var(--text-muted);
+    margin-bottom: 0.4rem; letter-spacing: 0.03em; text-transform: uppercase;
+  }
+  .form-group input {
+    width: 100%; padding: 0.7rem 1rem; border: 1.5px solid var(--light-gray);
+    border-radius: var(--radius-sm); font-family: 'DM Sans', sans-serif;
+    font-size: 0.95rem; color: var(--text); transition: border-color 0.2s; outline: none;
+  }
+  .form-group input:focus { border-color: var(--blue); }
+  .btn-primary {
+    width: 100%; padding: 0.85rem; background: var(--navy); color: var(--white);
+    border: none; border-radius: var(--radius-sm); font-family: 'DM Sans', sans-serif;
+    font-size: 1rem; font-weight: 600; cursor: pointer;
+    transition: background 0.2s, transform 0.1s; margin-top: 0.5rem;
+  }
+  .btn-primary:hover { background: var(--navy-light); }
+  .btn-primary:active { transform: scale(0.98); }
+  .auth-error {
+    background: #fff0f0; border: 1px solid #f5c6c6; color: var(--danger);
+    padding: 0.6rem 1rem; border-radius: var(--radius-sm); font-size: 0.85rem;
+    margin-bottom: 1rem; display: none;
+  }
+  /* Rate-limit lockout warning */
+  .auth-lockout {
+    background: #fff7ed; border: 1px solid #fed7aa; color: var(--warning);
+    padding: 0.6rem 1rem; border-radius: var(--radius-sm); font-size: 0.85rem;
+    margin-bottom: 1rem; display: none; font-weight: 500;
+  }
+
+  /* ── HEADER ── */
+  #app-screen { flex-direction: column; }
+  .app-header {
+    background: var(--navy); color: var(--white); padding: 0 2rem; height: 64px;
+    display: flex; align-items: center; justify-content: space-between;
+    position: sticky; top: 0; z-index: 100; box-shadow: 0 2px 12px rgba(0,0,0,0.2);
+  }
+  .header-brand { display: flex; align-items: center; gap: 0.75rem; min-width: 0; }
+  .header-brand .logo-img-wrap {
+    width: 40px; height: 40px; border-radius: 12px; overflow: hidden;
+    background: rgba(31, 53, 88, 1); display: flex; align-items: center;
+    justify-content: center; padding: ,3px; flex-shrink: 0;
+  }
+  .header-brand .logo-img-wrap img { width: 100%; height: 100%; object-fit: contain; }
+  .header-brand span { font-family: 'Playfair Display', serif; font-size: 1.15rem; font-weight: 600; letter-spacing: 0.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .header-user { display: flex; align-items: center; gap: 1rem; flex-shrink: 0; }
+  .user-badge { display: flex; align-items: center; gap: 0.6rem; font-size: 0.875rem; min-width: 0; }
+  .user-badge span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; max-width: 22ch; }
+  .user-avatar {
+    width: 34px; height: 34px; background: var(--blue); border-radius: 50%;
+    display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+    font-weight: 600; font-size: 0.8rem; color: white;
+  }
+  .user-avatar.admin-avatar { background: #7c3aed; }
+  .btn-logout {
+    background: rgba(255,255,255,0.1); color: white; border: 1px solid rgba(255,255,255,0.2);
+    padding: 0.35rem 0.9rem; border-radius: 6px; font-family: 'DM Sans', sans-serif;
+    font-size: 0.8rem; cursor: pointer; transition: background 0.2s;
+  }
+  .btn-logout:hover { background: rgba(255,255,255,0.2); }
+
+  /* ── LAYOUT ── */
+  .app-body { display: flex; flex: 1; min-height: calc(100vh - 64px); }
+
+  /* ── SIDEBAR ── */
+  .sidebar {
+    width: 290px; background: var(--white); border-right: 1px solid var(--light-gray);
+    padding: 1.5rem 0; overflow-y: auto; flex-shrink: 0;
+  }
+  .sidebar-title {
+    font-size: 0.75rem; font-weight: 600; color: var(--text-muted);
+    letter-spacing: 0.08em; text-transform: uppercase; padding: 0 1.25rem; margin-bottom: 0.75rem;
+  }
+  .sidebar-progress-bar { margin: 0 1.25rem 0.4rem; height: 6px; background: var(--light-gray); border-radius: 3px; overflow: hidden; }
+  .sidebar-progress-fill { height: 100%; background: var(--blue); border-radius: 3px; transition: width 0.5s ease; }
+  .sidebar-progress-label { font-size: 0.78rem; color: var(--text-muted); padding: 0 1.25rem; margin-bottom: 1.25rem; }
+  .lesson-nav-item {
+    display: flex; align-items: center; gap: 0.85rem; padding: 0.6rem 1.25rem;
+    cursor: pointer; transition: background 0.15s; border-left: 3px solid transparent;
+  }
+  .lesson-nav-item:hover { background: var(--bg); }
+  .lesson-nav-item.active { background: #eef4fc; border-left-color: var(--blue); }
+  .lesson-nav-item.completed .nav-num { background: var(--success); color: white; }
+  .lesson-nav-item.locked { opacity: 0.42; cursor: not-allowed; }
+  .nav-num {
+    width: 28px; height: 28px; border-radius: 50%; background: var(--light-gray);
+    color: var(--text-muted); font-size: 0.8rem; font-weight: 600;
+    display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  }
+  .lesson-nav-item.active .nav-num { background: var(--navy); color: white; }
+  .nav-info { flex: 1; min-width: 0; }
+  .nav-label { font-size: 0.875rem; font-weight: 500; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .nav-sublabel { font-size: 0.73rem; color: var(--text-muted); margin-top: 1px; }
+
+  /* ── MAIN ── */
+  .main-content { flex: 1; padding: 2rem; overflow-y: auto; }
+
+  /* ── DASHBOARD ── */
+  .dashboard-hero {
+    background: linear-gradient(135deg, var(--navy) 0%, var(--blue) 100%);
+    border-radius: 18px; padding: 2.5rem; color: white; margin-bottom: 2rem;
+    position: relative; overflow: hidden;
+  }
+  .dashboard-hero::after {
+    content: ''; position: absolute; top: -50px; right: -50px;
+    width: 220px; height: 220px; background: rgba(255,255,255,0.05); border-radius: 50%;
+  }
+  .dashboard-hero h2 { font-size: 1.8rem; margin-bottom: 0.5rem; }
+  .dashboard-hero p  { font-size: 0.95rem; opacity: 0.8; margin-bottom: 1.5rem; }
+  .hero-stats { display: flex; gap: 2rem; flex-wrap: wrap; }
+  .hero-stat span   { display: block; font-size: 0.8rem; opacity: 0.7; margin-bottom: 2px; }
+  .hero-stat strong { font-size: 1.5rem; font-weight: 600; }
+  .btn-continue {
+    display: inline-flex; align-items: center; gap: 0.5rem;
+    background: white; color: var(--navy); border: none; padding: 0.75rem 1.5rem;
+    border-radius: var(--radius-sm); font-family: 'DM Sans', sans-serif;
+    font-size: 0.95rem; font-weight: 600; cursor: pointer;
+    transition: transform 0.15s, box-shadow 0.15s; margin-top: 1.25rem;
+  }
+  .btn-continue:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+  .lessons-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(195px, 1fr)); gap: 1rem; margin-bottom: 2rem; }
+  .lesson-card {
+    background: var(--white); border-radius: var(--radius); padding: 1.25rem;
+    border: 1.5px solid var(--light-gray); cursor: pointer;
+    transition: border-color 0.2s, box-shadow 0.2s, transform 0.15s;
+  }
+  .lesson-card:hover:not(.locked-card) { border-color: var(--blue); box-shadow: var(--card-shadow); transform: translateY(-2px); }
+  .lesson-card.locked-card    { opacity: 0.52; cursor: not-allowed; }
+  .lesson-card.completed-card { border-color: #a8d8be; background: #f5fdf8; }
+  .lesson-card.active-card    { border-color: var(--blue); box-shadow: 0 0 0 3px rgba(46,107,180,0.12); }
+  .card-num   { font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-muted); margin-bottom: 0.5rem; }
+  .card-title { font-size: 0.93rem; font-weight: 500; color: var(--text); margin-bottom: 0.5rem; line-height: 1.3; }
+  .card-status { font-size: 0.78rem; display: flex; align-items: center; gap: 0.3rem; }
+  .status-dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; }
+  .status-done { background: var(--success); } .status-active { background: var(--blue); } .status-locked { background: var(--light-gray); }
+
+  /* ── LESSON VIEW ── */
+  .lesson-header { display: flex; align-items: flex-start; gap: 1rem; margin-bottom: 1.5rem; flex-wrap: wrap; }
+  .btn-back {
+    background: var(--white); border: 1.5px solid var(--light-gray); color: var(--text);
+    padding: 0.5rem 1rem; border-radius: var(--radius-sm); font-family: 'DM Sans', sans-serif;
+    font-size: 0.875rem; cursor: pointer; display: flex; align-items: center; gap: 0.4rem;
+    transition: border-color 0.2s; flex-shrink: 0; margin-top: 4px;
+  }
+  .btn-back:hover { border-color: var(--blue); }
+  .lesson-title-area { flex: 1; }
+  .lesson-title-area h2 { font-size: 1.35rem; color: var(--navy); }
+  .lesson-title-area p  { font-size: 0.85rem; color: var(--text-muted); margin-top: 2px; }
+  .ts-pills { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-top: 0.6rem; }
+  .ts-pill { display: inline-flex; align-items: center; gap: 4px; background: #eef4fc; color: var(--blue); border-radius: 999px; padding: 3px 10px; font-size: 0.75rem; font-weight: 500; }
+  .video-wrapper { background: #080c14; border-radius: var(--radius); overflow: hidden; margin-bottom: 1.25rem; position: relative; aspect-ratio: 16/9; max-height: 480px; }
+  .video-wrapper #yt-player-div { width: 100%; height: 100%; }
+  .video-overlay {
+    position: absolute; inset: 0; background: rgba(8,12,20,0.75);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    color: white; text-align: center; padding: 2rem; z-index: 5;
+  }
+  .play-icon {
+    width: 68px; height: 68px; background: var(--blue); border-radius: 50%;
+    display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+    margin-bottom: 1rem; cursor: pointer; transition: background 0.2s, transform 0.15s;
+  }
+  .play-icon:hover { background: var(--blue-light); transform: scale(1.06); }
+  .video-overlay h3 { font-size: 1.1rem; margin-bottom: 0.4rem; }
+  .video-overlay p  { font-size: 0.85rem; opacity: 0.72; max-width: 380px; }
+  .video-info-bar {
+    display: flex; align-items: center; justify-content: space-between; background: var(--white);
+    border: 1.5px solid var(--light-gray); border-radius: var(--radius);
+    padding: 0.9rem 1.25rem; margin-bottom: 1.25rem; gap: 1rem; flex-wrap: wrap;
+  }
+  .info-item { display: flex; align-items: center; gap: 0.5rem; font-size: 0.875rem; color: var(--text-muted); }
+  .timer-badge { background: var(--navy); color: white; padding: 0.4rem 1.1rem; border-radius: 999px; font-size: 0.875rem; font-weight: 600; font-variant-numeric: tabular-nums; transition: background 0.4s; }
+  .timer-badge.done { background: var(--success); }
+  .btn-next-lesson {
+    background: var(--navy); color: white; border: none; padding: 0.75rem 1.75rem;
+    border-radius: var(--radius-sm); font-family: 'DM Sans', sans-serif; font-size: 1rem;
+    font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 0.5rem; transition: background 0.2s;
+  }
+  .btn-next-lesson:hover    { background: var(--navy-light); }
+  .btn-next-lesson:disabled { background: var(--light-gray); color: var(--text-muted); cursor: not-allowed; }
+
+  /* ── VIDEO + BULLETIN STAGE ── */
+  .lesson-stage { display: flex; gap: 1.25rem; align-items: flex-start; margin-bottom: 1.25rem; }
+  .video-col { flex: 1 1 0; min-width: 0; }
+  .lesson-stage .video-wrapper { margin-bottom: 0; }
+  .bulletin {
+    flex: 0 0 380px; max-width: 380px; min-width: 300px;
+    background: var(--white); border: 1.5px solid var(--light-gray);
+    border-radius: var(--radius); display: flex; flex-direction: column;
+    overflow: hidden; align-self: stretch;
+  }
+  .bulletin-head {
+    padding: 0.85rem 1.15rem; border-bottom: 1px solid var(--light-gray);
+    background: #f8fafd; flex-shrink: 0;
+  }
+  .bulletin-head .bulletin-kicker {
+    font-size: 0.7rem; font-weight: 600; text-transform: uppercase;
+    letter-spacing: 0.07em; color: var(--blue); margin-bottom: 2px;
+  }
+  .bulletin-head h3 { font-size: 1rem; color: var(--navy); line-height: 1.3; }
+  .bulletin-body {
+    flex: 1 1 auto; min-height: 0; overflow-y: auto;
+    padding: 1.15rem; font-size: 0.92rem; line-height: 1.65; color: var(--text);
+  }
+  .bulletin-body h4 { font-family: 'DM Sans', sans-serif; font-size: 0.82rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); margin: 1.1rem 0 0.4rem; }
+  .bulletin-body h4:first-child { margin-top: 0; }
+  .bulletin-body p { margin-bottom: 0.85rem; }
+  .bulletin-body ul, .bulletin-body ol { margin: 0 0 0.85rem 1.1rem; }
+  .bulletin-body li { margin-bottom: 0.35rem; }
+  .bulletin-body blockquote {
+    margin: 0 0 0.95rem; padding: 0.55rem 0.95rem; border-left: 3px solid var(--blue);
+    background: #eef4fc; border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+    font-style: italic; color: var(--navy);
+  }
+  .bulletin-body strong { color: var(--navy); }
+  .bulletin-body a { color: var(--blue); }
+  .bulletin-empty { color: var(--text-muted); font-style: italic; font-size: 0.88rem; }
+
+  /* ── STRUCTURED BULLETIN CONTENT ── */
+  .bl-scripture {
+    background: linear-gradient(135deg, var(--navy) 0%, var(--blue) 100%);
+    color: #fff; border-radius: var(--radius-sm); padding: 0.85rem 1rem;
+    margin-bottom: 1.3rem;
+  }
+  .bl-scripture .bl-scripture-kicker {
+    font-size: 0.68rem; font-weight: 600; text-transform: uppercase;
+    letter-spacing: 0.09em; opacity: 0.78; margin-bottom: 3px;
+  }
+  .bl-scripture .bl-scripture-ref { font-family: 'Playfair Display', serif; font-size: 1.05rem; font-weight: 600; }
+  .bl-scripture-verse + .bl-scripture-verse { margin-top: 0.7rem; padding-top: 0.7rem; border-top: 1px solid rgba(255,255,255,0.22); }
+  .bl-scripture-text { font-style: italic; font-size: 0.9rem; line-height: 1.55; margin-bottom: 0.35rem; opacity: 0.96; }
+  .bl-scripture-verse .bl-scripture-ref {
+    font-family: 'DM Sans', sans-serif; font-size: 0.76rem; font-weight: 600;
+    letter-spacing: 0.04em; text-transform: uppercase; opacity: 0.85;
+  }
+  .bl-section { margin-bottom: 1.25rem; }
+  .bl-section:last-child { margin-bottom: 0; }
+  .bl-sec-title {
+    display: flex; align-items: flex-start; gap: 0.6rem;
+    font-family: 'Playfair Display', serif; font-size: 0.98rem; font-weight: 600;
+    color: var(--navy); line-height: 1.3; margin-bottom: 0.55rem;
+  }
+  .bl-num {
+    flex-shrink: 0; width: 23px; height: 23px; border-radius: 50%;
+    background: var(--navy); color: #fff; font-family: 'DM Sans', sans-serif;
+    font-size: 0.74rem; font-weight: 700; display: flex; align-items: center;
+    justify-content: center; margin-top: 1px;
+  }
+  .bl-points { list-style: none; margin: 0 0 0 2.05rem; padding: 0; }
+  .bl-points > li { position: relative; padding-left: 0.95rem; margin-bottom: 0.4rem; }
+  .bl-points > li::before {
+    content: ''; position: absolute; left: 0; top: 0.62em;
+    width: 5px; height: 5px; border-radius: 50%; background: var(--blue);
+  }
+  .bl-sub { list-style: none; margin: 0.4rem 0 0.2rem; padding: 0; }
+  .bl-sub > li { position: relative; padding-left: 0.95rem; margin-bottom: 0.28rem; color: var(--text-muted); }
+  .bl-sub > li::before { content: '–'; position: absolute; left: 0; color: var(--blue); font-weight: 700; }
+  .bl-ref { color: var(--blue); font-weight: 500; white-space: nowrap; }
+  .bl-section em { color: var(--navy); }
+
+  /* Slim scrollbar for the bulletin panel */
+  .bulletin-body::-webkit-scrollbar { width: 8px; }
+  .bulletin-body::-webkit-scrollbar-thumb { background: var(--light-gray); border-radius: 4px; }
+  .bulletin-body::-webkit-scrollbar-track { background: transparent; }
+
+  @media (max-width: 960px) {
+    .lesson-stage { flex-direction: column; }
+    .video-col { width: 100%; }
+    .bulletin {
+      flex: 1 1 auto; max-width: none; min-width: 0; width: 100%;
+      height: auto !important; max-height: 340px;
+    }
+  }
+
+  /* ── QUIZ ── */
+  .quiz-container { max-width: 700px; margin: 0 auto; }
+  .quiz-header { text-align: center; margin-bottom: 2rem; }
+  .quiz-badge { display: inline-block; background: #eef4fc; color: var(--blue); padding: 0.35rem 1rem; border-radius: 999px; font-size: 0.8rem; font-weight: 600; margin-bottom: 0.75rem; }
+  .quiz-header h2 { font-size: 1.5rem; color: var(--navy); margin-bottom: 0.4rem; }
+  .quiz-header p  { font-size: 0.875rem; color: var(--text-muted); }
+  .quiz-progress-row { display: flex; align-items: center; gap: 0.5rem; margin-bottom: 1.75rem; }
+  .quiz-prog-step { flex: 1; height: 4px; background: var(--light-gray); border-radius: 2px; }
+  .quiz-prog-step.done    { background: var(--blue); }
+  .quiz-prog-step.current { background: var(--blue-light); }
+  .question-card { background: var(--white); border-radius: var(--radius); padding: 2rem; border: 1.5px solid var(--light-gray); margin-bottom: 1.5rem; }
+  .q-number { font-size: 0.78rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--blue); margin-bottom: 0.75rem; }
+  .q-text   { font-size: 1.05rem; font-weight: 500; color: var(--text); line-height: 1.5; margin-bottom: 1.5rem; }
+  .options-list { display: flex; flex-direction: column; gap: 0.6rem; }
+  .option-btn {
+    display: flex; align-items: center; gap: 0.85rem; padding: 0.85rem 1rem;
+    border: 1.5px solid var(--light-gray); border-radius: var(--radius-sm);
+    background: var(--bg); cursor: pointer; text-align: left;
+    font-family: 'DM Sans', sans-serif; font-size: 0.925rem; color: var(--text);
+    transition: border-color 0.15s, background 0.15s; width: 100%;
+  }
+  .option-btn:hover:not(:disabled) { border-color: var(--blue); background: #eef4fc; }
+  .option-btn.selected  { border-color: var(--navy); background: #eef4fc; }
+  .option-btn.correct   { border-color: var(--success); background: #f0faf5; color: var(--success); }
+  .option-btn.incorrect { border-color: var(--danger);  background: #fff5f5; color: var(--danger); }
+  .option-btn:disabled  { cursor: default; }
+  .option-letter {
+    width: 28px; height: 28px; border-radius: 50%; background: var(--light-gray);
+    color: var(--text-muted); display: flex; align-items: center; justify-content: center;
+    font-size: 0.8rem; font-weight: 700; flex-shrink: 0; transition: background 0.15s, color 0.15s;
+  }
+  .option-btn.selected .option-letter  { background: var(--navy);   color: white; }
+  .option-btn.correct .option-letter   { background: var(--success); color: white; }
+  .option-btn.incorrect .option-letter { background: var(--danger);  color: white; }
+  .feedback-box { padding: 1rem 1.25rem; border-radius: var(--radius-sm); font-size: 0.9rem; margin-top: 1rem; display: none; }
+  .feedback-box.correct   { background: #f0faf5; border: 1px solid #b2ddc4; color: #1d6641; display: block; }
+  .feedback-box.incorrect { background: #fff5f5; border: 1px solid #f5b8b8; color: #9c2020; display: block; }
+  .quiz-nav { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+  .btn-submit-answer {
+    background: var(--blue); color: white; border: none; padding: 0.75rem 2rem;
+    border-radius: var(--radius-sm); font-family: 'DM Sans', sans-serif; font-size: 0.95rem;
+    font-weight: 600; cursor: pointer; transition: background 0.2s;
+  }
+  .btn-submit-answer:hover    { background: var(--navy); }
+  .btn-submit-answer:disabled { background: var(--light-gray); color: var(--text-muted); cursor: not-allowed; }
+  .btn-next-q { background: var(--navy); color: white; border: none; padding: 0.75rem 2rem; border-radius: var(--radius-sm); font-family: 'DM Sans', sans-serif; font-size: 0.95rem; font-weight: 600; cursor: pointer; display: none; }
+
+  /* ── QUIZ RESULT ── */
+  .quiz-result { text-align: center; padding: 3rem 2rem; background: var(--white); border-radius: var(--radius); border: 1.5px solid var(--light-gray); }
+  .result-score-ring { width: 110px; height: 110px; border-radius: 50%; border: 8px solid var(--light-gray); display: flex; flex-direction: column; align-items: center; justify-content: center; margin: 0 auto 1.5rem; }
+  .result-score-ring.pass { border-color: var(--success); }
+  .result-score-ring.fail { border-color: var(--danger); }
+  .score-num   { font-family: 'Playfair Display', serif; font-size: 2rem; font-weight: 700; line-height: 1; }
+  .score-label { font-size: 0.7rem; color: var(--text-muted); }
+  .result-title { font-size: 1.5rem; color: var(--navy); margin-bottom: 0.5rem; }
+  .result-sub   { font-size: 0.9rem; color: var(--text-muted); margin-bottom: 2rem; }
+
+  /* ── COMPLETION ── */
+  .completion-screen { text-align: center; padding: 3rem 2rem; max-width: 640px; margin: 0 auto; }
+  .completion-icon { width: 100px; height: 100px; background: linear-gradient(135deg, var(--navy), var(--blue)); border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 1.5rem; padding: 14px; overflow: hidden; }
+  .completion-icon img { width: 100%; height: 100%; object-fit: contain; filter: brightness(0) invert(1); }
+  .completion-screen h2 { font-size: 2rem; color: var(--navy); margin-bottom: 0.5rem; }
+  .completion-screen > p { font-size: 1rem; color: var(--text-muted); margin-bottom: 2rem; }
+  .membership-card { background: linear-gradient(135deg, var(--navy-dark), var(--navy-light)); border-radius: var(--radius); padding: 2rem; color: white; margin: 0 auto 2rem; max-width: 400px; position: relative; overflow: hidden; }
+  .membership-card::before { content: ''; position: absolute; top: -30px; right: -30px; width: 130px; height: 130px; background: rgba(255,255,255,0.06); border-radius: 50%; }
+  .mc-label { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.12em; opacity: 0.6; margin-bottom: 0.75rem; }
+  .mc-name  { font-family: 'Playfair Display', serif; font-size: 1.6rem; margin-bottom: 0.25rem; }
+  .mc-date  { font-size: 0.8rem; opacity: 0.6; }
+
+  /* ── ADMIN PANEL ── */
+  #admin-screen { flex-direction: column; }
+  .admin-header {
+    background: #1e1b4b; color: white; padding: 0 2rem; height: 64px;
+    display: flex; align-items: center; justify-content: space-between;
+    position: sticky; top: 0; z-index: 100; box-shadow: 0 2px 12px rgba(0,0,0,0.3);
+  }
+  .admin-brand { display: flex; align-items: center; gap: 0.75rem; }
+  .admin-badge {
+    background: #7c3aed; color: white; font-size: 0.7rem; font-weight: 700;
+    text-transform: uppercase; letter-spacing: 0.1em; padding: 3px 10px;
+    border-radius: 999px;
+  }
+  .admin-content { flex: 1; padding: 2rem; overflow-y: auto; max-width: 1100px; margin: 0 auto; width: 100%; }
+  .admin-hero {
+    background: linear-gradient(135deg, #1e1b4b 0%, #4c1d95 100%);
+    border-radius: 18px; padding: 2rem; color: white; margin-bottom: 2rem;
+    display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;
+  }
+  .admin-hero h2 { font-size: 1.6rem; margin-bottom: 0.25rem; }
+  .admin-hero p  { font-size: 0.9rem; opacity: 0.75; }
+  .admin-stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 1rem; margin-bottom: 2rem; }
+  .admin-stat-card {
+    background: var(--white); border-radius: var(--radius); padding: 1.25rem;
+    border: 1.5px solid var(--light-gray); text-align: center;
+  }
+  .admin-stat-card .stat-val { font-family: 'Playfair Display', serif; font-size: 2rem; font-weight: 700; color: var(--navy); line-height: 1; margin-bottom: 0.35rem; }
+  .admin-stat-card .stat-lbl { font-size: 0.78rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; font-weight: 500; }
+  .admin-section-title { font-size: 1rem; font-weight: 600; color: var(--navy); margin-bottom: 1rem; font-family: 'Playfair Display', serif; }
+  .admin-table-wrap { background: var(--white); border-radius: var(--radius); border: 1.5px solid var(--light-gray); overflow: hidden; margin-bottom: 2rem; overflow-x: auto; }
+  .admin-table { width: 100%; border-collapse: collapse; font-size: 0.875rem; min-width: 700px; }
+  .admin-table th { background: #f8f9fc; padding: 0.75rem 1rem; text-align: left; font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-muted); border-bottom: 1px solid var(--light-gray); }
+  .admin-table td { padding: 0.85rem 1rem; border-bottom: 1px solid #f0f1f3; vertical-align: middle; }
+  .admin-table tr:last-child td { border-bottom: none; }
+  .admin-table tr:hover td { background: #fafbfd; }
+  .progress-bar-sm { width: 100px; height: 6px; background: var(--light-gray); border-radius: 3px; overflow: hidden; display: inline-block; vertical-align: middle; margin-right: 6px; }
+  .progress-bar-sm-fill { height: 100%; background: var(--blue); border-radius: 3px; }
+  .badge-complete { background: #dcfce7; color: #166534; font-size: 0.72rem; font-weight: 600; padding: 2px 8px; border-radius: 999px; text-transform: uppercase; letter-spacing: 0.04em; }
+  .badge-progress { background: #dbeafe; color: #1e40af; font-size: 0.72rem; font-weight: 600; padding: 2px 8px; border-radius: 999px; text-transform: uppercase; letter-spacing: 0.04em; }
+  .badge-notstarted { background: #f3f4f6; color: #6b7280; font-size: 0.72rem; font-weight: 600; padding: 2px 8px; border-radius: 999px; text-transform: uppercase; letter-spacing: 0.04em; }
+  .btn-admin-view {
+    background: var(--navy); color: white; border: none; padding: 0.35rem 0.85rem;
+    border-radius: 6px; font-family: 'DM Sans', sans-serif; font-size: 0.8rem;
+    font-weight: 500; cursor: pointer; transition: background 0.2s;
+  }
+  .btn-admin-view:hover { background: var(--blue); }
+  .btn-admin-delete {
+    background: #fff0f0; color: var(--danger); border: 1px solid #f5c6c6; padding: 0.35rem 0.85rem;
+    border-radius: 6px; font-family: 'DM Sans', sans-serif; font-size: 0.8rem;
+    font-weight: 500; cursor: pointer; transition: background 0.2s;
+  }
+  .btn-admin-delete:hover { background: #fde8e8; }
+  .admin-search {
+    width: 100%; max-width: 320px; padding: 0.6rem 1rem; border: 1.5px solid var(--light-gray);
+    border-radius: var(--radius-sm); font-family: 'DM Sans', sans-serif; font-size: 0.9rem;
+    color: var(--text); outline: none; margin-bottom: 1rem; transition: border-color 0.2s;
+  }
+  .admin-search:focus { border-color: var(--blue); }
+
+  /* User detail modal */
+  .modal-backdrop {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.45); z-index: 200;
+    display: flex; align-items: center; justify-content: center; padding: 1rem;
+  }
+  .modal-box {
+    background: var(--white); border-radius: 18px; padding: 2rem;
+    width: 100%; max-width: 680px; max-height: 85vh; overflow-y: auto;
+    box-shadow: 0 24px 60px rgba(0,0,0,0.3);
+  }
+  .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; }
+  .modal-header h3 { font-size: 1.25rem; color: var(--navy); }
+  .btn-modal-close { background: var(--bg); border: none; width: 32px; height: 32px; border-radius: 50%; font-size: 1.1rem; cursor: pointer; display: flex; align-items: center; justify-content: center; color: var(--text-muted); }
+  .btn-modal-close:hover { background: var(--light-gray); }
+  .detail-lesson-row { display: flex; align-items: center; gap: 1rem; padding: 0.75rem 0; border-bottom: 1px solid #f0f1f3; flex-wrap: wrap; }
+  .detail-lesson-row:last-child { border-bottom: none; }
+  .detail-lesson-num { width: 28px; height: 28px; border-radius: 50%; background: var(--navy); color: white; font-size: 0.8rem; font-weight: 600; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .detail-lesson-num.done { background: var(--success); }
+  .detail-lesson-title { flex: 1; font-size: 0.9rem; font-weight: 500; }
+  .detail-quiz-score { font-size: 0.82rem; color: var(--text-muted); }
+
+  /* ── RESPONSIVE ── */
+  @media (max-width: 768px) {
+    .sidebar { display: none; }
+    .main-content { padding: 1rem; }
+    .dashboard-hero { padding: 1.5rem; }
+    .dashboard-hero h2 { font-size: 1.4rem; }
+    .hero-stats { gap: 1rem; }
+    .lessons-grid { grid-template-columns: 1fr 1fr; }
+    .admin-content { padding: 1rem; }
+  }
+  @media (max-width: 480px) {
+    .lessons-grid { grid-template-columns: 1fr; }
+    .auth-card { padding: 1.75rem 1.5rem; }
+  }
+  .hidden { display: none !important; }
+
+  /* ── PASSWORD VISIBILITY TOGGLE ── */
+  .pw-wrap { position: relative; }
+  .pw-wrap input { padding-right: 3rem; }
+  .pw-toggle {
+    position: absolute; right: 0.75rem; top: 50%; transform: translateY(-50%);
+    background: none; border: none; cursor: pointer; padding: 4px;
+    color: var(--text-muted); display: flex; align-items: center; justify-content: center;
+    transition: color 0.2s;
+  }
+  .pw-toggle:hover { color: var(--navy); }
+  .pw-toggle svg { width: 18px; height: 18px; pointer-events: none; }
+
+  /* ── PASSWORD WARNING NOTE ── */
+  .pw-warning {
+    background: #fff7ed; border: 1px solid #fed7aa; border-radius: var(--radius-sm);
+    padding: 0.65rem 0.9rem; margin-bottom: 0.6rem;
+    font-size: 0.82rem; color: #92400e; line-height: 1.45;
+    display: flex; gap: 0.5rem; align-items: flex-start;
+  }
+  .pw-warning-icon { flex-shrink: 0; margin-top: 1px; }
+</style>
+</head>
+<body>
+
+<!-- ══════════ AUTH SCREEN ══════════ -->
+<div id="auth-screen" class="screen active">
+  <div class="auth-card">
+    <div class="auth-logo">
+      <div class="brand-img-wrap">
+        <img src="https://mp-template-images.s3.us-east-1.amazonaws.com/1775091085439-River+Logo+small.png"
+             alt="River Church Logo"
+             onerror="this.parentElement.style.background='var(--navy)';this.style.display='none';">
+      </div>
+      <h1>River Church Middle Course</h1>
+      <p>Thank you for taking the first step into the Membership Journey</p>
+    </div>
+
+    <div class="auth-error"   id="auth-error"></div>
+    <div class="auth-lockout" id="auth-lockout"></div>
+
+    <div class="auth-tabs">
+      <button class="auth-tab active" onclick="switchAuthTab('login')">Sign In</button>
+      <button class="auth-tab"        onclick="switchAuthTab('register')">Create Account</button>
+    </div>
+
+    <div id="login-form">
+      <div class="form-group">
+        <label>Username</label>
+        <input type="text" id="login-username" placeholder="Enter your username" autocomplete="username" maxlength="50">
+      </div>
+      <div class="form-group">
+        <label>Password</label>
+        <div class="pw-wrap">
+          <input type="password" id="login-password" placeholder="Enter your password" autocomplete="current-password" maxlength="128">
+          <button type="button" class="pw-toggle" onclick="togglePw('login-password',this)" aria-label="Show or hide password">
+            <svg id="login-password-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0112 20c-7 0-11-8-11-8a18.45 18.45 0 015.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0112 4c7 0 11 8 11 8a18.5 18.5 0 01-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+          </button>
+        </div>
+      </div>
+      <button class="btn-primary" id="login-btn" onclick="doLogin()">Sign In</button>
+    </div>
+
+    <div id="register-form" class="hidden">
+      <div class="form-group">
+        <label>Full Name</label>
+        <input type="text" id="reg-name" placeholder="Your full name" maxlength="80">
+      </div>
+      <div class="form-group">
+        <label>Username</label>
+        <input type="text" id="reg-username" placeholder="Choose a username (3–30 chars)" maxlength="30">
+      </div>
+      <div class="form-group">
+        <label>Password</label>
+        <div class="pw-warning">
+          <span class="pw-warning-icon">&#9888;&#65039;</span>
+          <span>Please memorize, write down, or store your password because it will not be able to be reset.</span>
+        </div>
+        <div class="pw-wrap">
+          <input type="password" id="reg-password" placeholder="At least 8 characters" maxlength="128">
+          <button type="button" class="pw-toggle" onclick="togglePw('reg-password',this)" aria-label="Show or hide password">
+            <svg id="reg-password-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0112 20c-7 0-11-8-11-8a18.45 18.45 0 015.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0112 4c7 0 11 8 11 8a18.5 18.5 0 01-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+          </button>
+        </div>
+      </div>
+      <button class="btn-primary" id="register-btn" onclick="doRegister()">Create Account</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ APP SCREEN ══════════ -->
+<div id="app-screen" class="screen">
+  <header class="app-header">
+    <div class="header-brand">
+      <div class="logo-img-wrap">
+        <img src="https://mp-template-images.s3.us-east-1.amazonaws.com/1775091085439-River+Logo+small.png"
+             alt="Logo" onerror="this.style.display='none';">
+      </div>
+      <span>River Church Middle Course</span>
+    </div>
+    <div class="header-user">
+      <div class="user-badge">
+        <div class="user-avatar" id="header-avatar">?</div>
+        <span id="header-username" style="font-size:0.875rem;"></span>
+      </div>
+      <button class="btn-logout" onclick="doLogout()">Sign Out</button>
+    </div>
+  </header>
+  <div class="app-body">
+    <aside class="sidebar">
+      <div class="sidebar-title">Your Progress</div>
+      <div class="sidebar-progress-bar">
+        <div class="sidebar-progress-fill" id="sidebar-progress" style="width:0%"></div>
+      </div>
+      <div class="sidebar-progress-label" id="sidebar-progress-label">0 of 8 lessons complete</div>
+      <nav id="lesson-nav"></nav>
+    </aside>
+    <main class="main-content" id="main-content"></main>
+  </div>
+</div>
+
+<!-- ══════════ ADMIN SCREEN ══════════ -->
+<div id="admin-screen" class="screen">
+  <header class="admin-header">
+    <div class="admin-brand">
+      <div class="logo-img-wrap" style="width:36px;height:36px;border-radius:8px;background:rgba(21, 36, 64, 1);display:flex;align-items:center;justify-content:center;padding:3px;overflow:hidden;">
+        <img src="https://mp-template-images.s3.us-east-1.amazonaws.com/1775091085439-River+Logo+small.png" alt="Logo" style="width:100%;height:100%;object-fit:contain;" onerror="this.style.display='none';">
+      </div>
+      <span style="font-family:'Playfair Display',serif;font-size:1.1rem;font-weight:600;">River Church</span>
+      <span class="admin-badge">Admin</span>
+    </div>
+    <div class="header-user">
+      <div class="user-badge">
+        <div class="user-avatar admin-avatar">A</div>
+        <span style="font-size:0.875rem;">Administrator</span>
+      </div>
+      <button class="btn-logout" onclick="doLogout()">Sign Out</button>
+    </div>
+  </header>
+  <div class="admin-content" id="admin-content"></div>
+</div>
+
+<!-- User detail modal -->
+<div class="modal-backdrop hidden" id="user-modal" onclick="closeModal(event)">
+  <div class="modal-box" id="modal-box"></div>
+</div>
+
+<script src="https://www.youtube.com/iframe_api"></script>
+
+<script>
+/* ══════════════════════════════════════════════════════════
+   SECURITY CONFIGURATION
+   ────────────────────────────────────────────────────────
+   ADMIN PASSWORD HASH
+   Default password: RiverAdmin2024!
+   To change: open browser console and run generateHash('newPassword')
+   then replace the value of ADMIN_PASSWORD_HASH below.
+══════════════════════════════════════════════════════════ */
+const ADMIN_USERNAME      = 'admin';
+const ADMIN_PASSWORD_HASH ='9c6191524ae4abca71005e7190f9a46277a1384a07e4d0f80cff87d5ae8cee20'; // see comment above
+
+/* Brute-force rate limiting — max attempts per window */
+const MAX_ATTEMPTS    = 15;
+const LOCKOUT_MS      = 15 * 60 * 1000; // 15 minutes
+const ATTEMPT_WINDOW  = 10 * 60 * 1000; // 10-minute rolling window
+
+/* Allowed username characters — prevents injection */
+const USERNAME_REGEX  = /^[a-zA-Z0-9_\-.]{3,30}$/;
+/* Allowed name characters */
+const NAME_REGEX      = /^[\p{L}\p{M}'\-\s]{2,80}$/u;
+
+/* ══════════════════════════════════════════════════════════
+   SIMPLE HASH  (SHA-256 via Web Crypto — no external libs)
+══════════════════════════════════════════════════════════ */
+async function sha256(str) {
+  const buf  = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
+  return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2,'0')).join('');
+}
+
+/* Helper for console — type generateHash('yourPassword') */
+window.generateHash = async function(pw) {
+  const h = await sha256(pw);
+  console.log('%cCopy this hash into ADMIN_PASSWORD_HASH:', 'color:#2e6bb4;font-weight:600');
+  console.log(h);
+  return h;
+};
+
+/* ══════════════════════════════════════════════════════════
+   XSS SANITISATION — escape all user-supplied strings
+   before inserting into innerHTML
+══════════════════════════════════════════════════════════ */
+function esc(str) {
+  return String(str)
+    .replace(/&/g,'&amp;')
+    .replace(/</g,'&lt;')
+    .replace(/>/g,'&gt;')
+    .replace(/"/g,'&quot;')
+    .replace(/'/g,'&#039;');
+}
+
+/* ══════════════════════════════════════════════════════════
+   RATE LIMITER
+══════════════════════════════════════════════════════════ */
+function getRateData() {
+  try { return JSON.parse(sessionStorage.getItem('mp_rate') || '{"attempts":[],"locked":0}'); }
+  catch(e) { return { attempts: [], locked: 0 }; }
+}
+
+function saveRateData(d) {
+  sessionStorage.setItem('mp_rate', JSON.stringify(d));
+}
+
+function isLockedOut() {
+  const d    = getRateData();
+  const now  = Date.now();
+  if (d.locked && now < d.locked) return Math.ceil((d.locked - now) / 60000);
+  if (d.locked && now >= d.locked) {
+    d.locked = 0; d.attempts = []; saveRateData(d);
+  }
+  return 0;
+}
+
+function recordFailedAttempt() {
+  const d    = getRateData();
+  const now  = Date.now();
+  d.attempts = d.attempts.filter(t => now - t < ATTEMPT_WINDOW);
+  d.attempts.push(now);
+  if (d.attempts.length >= MAX_ATTEMPTS) {
+    d.locked = now + LOCKOUT_MS;
+  }
+  saveRateData(d);
+  return d.attempts.length;
+}
+
+function clearAttempts() {
+  saveRateData({ attempts: [], locked: 0 });
+}
+
+/* ══════════════════════════════════════════════════════════
+   LESSON CONFIGURATION
+══════════════════════════════════════════════════════════ */
+/*
+  ════════════════════════════════════════════════════════════════════
+   BULLETIN TEXT
+   Each lesson can show notes beside the video via the `bulletin` field.
+   It accepts HTML, so you can format it however you like, e.g.:
+       bulletin: `
+         <h4>Key Scripture</h4>
+         <blockquote>For God so loved the world... — John 3:16</blockquote>
+         <h4>Main Points</h4>
+         <ul><li>Point one</li><li>Point two</li></ul>
+         <p>Any extra notes go here.</p>
+       `
+   Leave it as an empty string ("") to show a placeholder for that lesson.
+   Supported tags: h4, p, ul/ol + li, blockquote, strong, em, a, br.
+  ════════════════════════════════════════════════════════════════════
+*/
+const LESSONS = [
+  { id:1, title:"Membership Welcome",           description:"Drs. Rodney and Adonica Howard-Browne welcome you to be part of the River Family!",           youtubeId:"b0teTtJtH4o",         startSec:11826, endSec:11836,
+    bulletin:`
+      <div class="bl-scripture">
+        <div class="bl-scripture-kicker">Welcome</div>
+        <div class="bl-scripture-verse"><p class="bl-scripture-text" style="font-style:normal;font-size:0.96rem;">We are so glad you’re taking steps to become a Member of The River Church.</p></div>
+      </div>
+
+      <div class="bl-section">
+        <div class="bl-sec-title"><span class="bl-num">1</span> Welcome to the Family</div>
+        <ul class="bl-points">
+          <li>We’re honored you’ve chosen to take this step with us.</li>
+          <li>This short course will introduce you to who we are, what we believe, and the vision God has given this house.</li>
+          <li>Membership is more than a title—it’s belonging to a family and carrying a vision together.</li>
+          <li>Wherever you’re coming from, there’s a place for you here at The River.</li>
+        </ul>
+      </div>
+
+      <div class="bl-section">
+        <div class="bl-sec-title"><span class="bl-num">2</span> How This Course Works</div>
+        <ul class="bl-points">
+          <li>Watch each lesson video all the way through.</li>
+          <li>Follow along here in the bulletin as you watch.</li>
+          <li>Take the short quiz at the end to unlock the next lesson.</li>
+          <li>Complete every lesson to finish your Membership Journey.</li>
+        </ul>
+      </div>
+
+      <div class="bl-section">
+        <div class="bl-sec-title"><span class="bl-num">3</span> Before You Begin</div>
+        <ul class="bl-points">
+          <li>Take your time—there’s no rush.</li>
+          <li>Come with an open heart, ready to receive.</li>
+          <li>Welcome to the family—we’re believing God for everything He has for you here.</li>
+        </ul>
+      </div>
+    ` },
+  { id:2, title:"Biblical Foundation and Introduction to Membership",            description:"Understanding the River Church's foundation.",                    youtubeId:"b0teTtJtH4o",  startSec:11826,     endSec:11836,   bulletin:`
+      <div class="bl-scripture">
+        <div class="bl-scripture-kicker">Foundation Scripture</div>
+        <div class="bl-scripture-ref">Matthew 16:13&ndash;18 (KJV)</div>
+      </div>
+
+      <div class="bl-section">
+        <div class="bl-sec-title"><span class="bl-num">1</span> I Will Build My Church</div>
+        <ul class="bl-points">
+          <li><em>&ldquo;&hellip;and upon this rock I will build my church; and the gates of hell shall not prevail against it&rdquo;</em> <span class="bl-ref">(Matt. 16:18)</span>.</li>
+          <li>Jesus declared that &ldquo;upon this rock (of revelation) I will build My Church.&rdquo;</li>
+          <li>The revelation is &ldquo;Thou art the Christ, the Son of the living God.&rdquo;</li>
+          <li>The gates of hell will not prevail against the Church of the Lord Jesus Christ.</li>
+          <li>This Church is not manmade&mdash;it is the creation of Jesus Christ.</li>
+          <li>It is His own Body, His dwelling place in the earth through the Holy Spirit.</li>
+          <li>Through Scripture, we see that the Church is a supernatural organism.</li>
+          <li>It was birthed by the Spirit, empowered by the Spirit, governed by Christ, and commissioned with Heaven&rsquo;s assignment.</li>
+        </ul>
+      </div>
+
+      <div class="bl-section">
+        <div class="bl-sec-title"><span class="bl-num">2</span> The Church is the Body of Christ</div>
+        <ul class="bl-points">
+          <li>The New Testament Church is a supernatural, Spirit-formed Body&mdash;not a man-made institution.</li>
+          <li>Jesus Christ is the Master builder <span class="bl-ref">(Matt. 16:18)</span>.</li>
+          <li>The Spirit of God is the agent who forms, joins, and equips the Body <span class="bl-ref">(1 Cor. 12:13)</span>.</li>
+          <li>Christ is the Head, and we are the members <span class="bl-ref">(Col. 1:18)</span>.</li>
+          <li>The Body is built upon the foundation of the apostles and prophets, Jesus Christ Himself being the chief cornerstone <span class="bl-ref">(Eph. 2:19&ndash;22)</span>.</li>
+        </ul>
+      </div>
+
+      <div class="bl-section">
+        <div class="bl-sec-title"><span class="bl-num">3</span> The Church is a Supernatural Community</div>
+        <ul class="bl-points">
+          <li>The Church is made up of those who are:
+            <ul class="bl-sub">
+              <li>Born again of the Spirit of God <span class="bl-ref">(John 3:3&ndash;6)</span>.</li>
+              <li>Born of incorruptible seed <span class="bl-ref">(1 Pet. 1:23)</span>.</li>
+              <li>Born into a new family <span class="bl-ref">(Eph. 2:19)</span>.</li>
+            </ul>
+          </li>
+          <li>Only those who have received Christ are in His Church.</li>
+          <li>There are no natural or external limitations placed on who can belong to Him.</li>
+          <li>Any person, from any nation, of any color, of any tribe or tongue, can come to God through Jesus Christ <span class="bl-ref">(Rev. 7:9)</span>.</li>
+          <li>A heavenly people with a heavenly identity and a heavenly destiny.</li>
+          <li>Every person who repents and is born again is:
+            <ul class="bl-sub">
+              <li>Re-created by the Spirit and redeemed from sin <span class="bl-ref">(1 John 3:9; 5:1&ndash;4)</span>.</li>
+              <li>Made a new creature in Christ <span class="bl-ref">(2 Cor. 5:17)</span>.</li>
+              <li>Baptized into Christ and His Body <span class="bl-ref">(1 Cor. 12:13; Gal. 3:26&ndash;29)</span>.</li>
+            </ul>
+          </li>
+          <li>Every believer&mdash;young or old, rich or poor, male or female&mdash;is a vital part of this spiritual Body.</li>
+        </ul>
+      </div>
+
+      <div class="bl-section">
+        <div class="bl-sec-title"><span class="bl-num">4</span> The Church is a Living Organism</div>
+        <ul class="bl-points">
+          <li>The Church is a living organism, not a dead organization.</li>
+          <li>The Church is people&mdash;redeemed, forgiven, Spirit-filled believers.</li>
+          <li><em>&ldquo;Ye are the body of Christ, and members in particular&rdquo;</em> <span class="bl-ref">(1 Cor. 12:27)</span>.</li>
+          <li><em>&ldquo;For we are His workmanship&hellip;&rdquo;</em> <span class="bl-ref">(Eph. 2:10)</span>.</li>
+          <li>The word, &ldquo;Church,&rdquo; refers to the Body of Christ, throughout the world.</li>
+          <li>The Greek word &ldquo;ekklesia&rdquo; means: &ldquo;the called-out ones&rdquo; and &ldquo;a chosen assembly.&rdquo;</li>
+          <li>But we also use &ldquo;church&rdquo; to refer to the local church&mdash;a gathering of believers in a particular place.</li>
+          <li>The Church is where God lives, moves, and manifests His presence.</li>
+        </ul>
+      </div>
+
+      <div class="bl-section">
+        <div class="bl-sec-title"><span class="bl-num">5</span> The Church is a Living Habitation</div>
+        <ul class="bl-points">
+          <li>The Church is a spiritual house and habitation of God.</li>
+          <li>It is not: a building; a denomination; a tradition; a Sunday activity; or a social club.</li>
+          <li>We are God&rsquo;s household, a holy temple, and a habitation of God through the Spirit <span class="bl-ref">(Eph. 2:19&ndash;22)</span>.</li>
+          <li>God does not dwell in buildings; He dwells in His people.</li>
+          <li>Buildings are useful, but <strong>WE</strong> are the Church.</li>
+          <li>We are to carry His presence, as we gather to worship together and minister to one another, wherever we are.</li>
+          <li>We are &ldquo;as living stones, are being built up a spiritual house&rdquo; <span class="bl-ref">(1 Pet. 2:5)</span>.</li>
+          <li>We are to be examples, representing Christ and modeling and manifesting Him to the world <span class="bl-ref">(Col. 1:27)</span>.</li>
+          <li>We are the light of the world, and we reflect and represent Jesus to the world <span class="bl-ref">(Matt. 5:14&ndash;16)</span>.</li>
+          <li>We show His character, and we do His works <span class="bl-ref">(John 14:12)</span>.</li>
+          <li>We are the visible expression of the invisible Christ.</li>
+        </ul>
+      </div>
+
+      <div class="bl-section">
+        <div class="bl-sec-title"><span class="bl-num">6</span> The Function of the Church</div>
+        <ul class="bl-points">
+          <li>The New Testament Church has a calling and purpose.</li>
+          <li>The Church proclaims Christ and evangelizes the world, continuing the mission Jesus began <span class="bl-ref">(Mark 16:15&ndash;20)</span>.</li>
+          <li>We preach the Gospel and demonstrate the power of God through signs and wonders <span class="bl-ref">(Rom. 1:16)</span>.</li>
+          <li>Our mandate is global, eternal, and urgent.</li>
+          <li>The Church is Heaven&rsquo;s embassy of truth on earth.</li>
+          <li>The Church upholds sound doctrine and brings people into the knowledge of the Truth <span class="bl-ref">(1 Tim. 3:15)</span>.</li>
+          <li>We shine light in darkness and display God&rsquo;s glory <span class="bl-ref">(Phil. 2:15)</span>.</li>
+          <li>We preserve righteousness as salt <span class="bl-ref">(Matt. 5:13)</span>.</li>
+          <li>We proclaim the Truth that sets men free <span class="bl-ref">(John 8:32)</span>.</li>
+          <li>We are ambassadors&mdash;representing Heaven <span class="bl-ref">(2 Cor. 5:20)</span>.</li>
+        </ul>
+      </div>
+
+      <div class="bl-section">
+        <div class="bl-sec-title"><span class="bl-num">7</span> Preparing for Eternity</div>
+        <ul class="bl-points">
+          <li>The Church trains believers in submission and service.</li>
+          <li>The Christian life is a life of surrender; obedience; discipleship; holiness; servanthood; spiritual maturity.</li>
+          <li>The Church prepares believers for eternity.</li>
+          <li>We learn to submit to Christ so we may one day reign with Christ <span class="bl-ref">(Rev. 20:6)</span>.</li>
+          <li>We will rule and reign with Christ over the nations <span class="bl-ref">(Rev. 5:10; 2 Tim. 2:12)</span>.</li>
+          <li>On earth we learn faithfulness, produce fruit, and earn rewards that will be reaped in eternity.</li>
+        </ul>
+      </div>
+
+      <div class="bl-section">
+        <div class="bl-sec-title"><span class="bl-num">8</span> The Church Triumphant</div>
+        <ul class="bl-points">
+          <li>The Church is:
+            <ul class="bl-sub">
+              <li>Built by Christ</li>
+              <li>Formed by the Spirit</li>
+              <li>Empowered by Heaven</li>
+              <li>Called for a divine mission</li>
+              <li>Sent to change the world</li>
+              <li>Destined to reign forever</li>
+            </ul>
+          </li>
+          <li>Christ Himself is building His Church, and nothing can stop it.</li>
+        </ul>
+      </div>
+    ` },  
+  /* ── actual end time: 13,861 ── */
+  
+  { id:3, title:"Vision For The River at Tampa Bay Church Pt. 1", description:"The Vision Won't Carry Itself",                              youtubeId:"aiOrIi3_jN4",  startSec:9653,     endSec:9663,   bulletin:`
+      <div class="bl-scripture">
+        <div class="bl-scripture-kicker">Foundation Scripture</div>
+        <div class="bl-scripture-verse"><p class="bl-scripture-text">“Where there is no vision, the people perish.”</p><div class="bl-scripture-ref">Proverbs 29:18a (KJV)</div></div>
+      </div>
+
+      <div class="bl-section">
+        <div class="bl-sec-title"><span class="bl-num">1</span> The River Identity</div>
+        <ul class="bl-points">
+          <li>The River at Tampa Bay is not just a Sunday church.</li>
+          <li>It has never been.</li>
+          <li>This is a revival church, planted by God and called to win souls.</li>
+          <li>To raise leaders.</li>
+          <li>And touch the nations of the earth.</li>
+          <li>We are a local church with a global vision.</li>
+          <li>And that vision will not carry itself.</li>
+          <li>People don’t perish because God didn’t speak.</li>
+          <li>They perish when God’s vision is not carried by God’s people.</li>
+        </ul>
+      </div>
+
+      <div class="bl-section">
+        <div class="bl-sec-title"><span class="bl-num">2</span> Attendee or Carrier</div>
+        <ul class="bl-points">
+          <li>You are not here to merely attend—you are here to carry.</li>
+          <li>This is not a church you attend.</li>
+          <li>This is a vision you belong to.</li>
+          <li class="bl-verse"><span class="bl-ref">Habakkuk 2:2 (KJV)</span> <em>“And the Lord answered me, and said, Write the vision, and make it plain upon tables, that he may run that readeth it.”</em></li>
+          <li>Vision produces runners, not spectators.</li>
+          <li>At The River:<ul class="bl-sub"><li>Souls are won</li><li>Lives are changed</li><li>Leaders are trained</li><li>Missionaries are sent</li><li>Revival fire is carried</li></ul></li>
+          <li>Application to the membership:</li>
+          <li>If you call this your church, then:<ul class="bl-sub"><li>You carry the vision</li><li>You protect the vision</li><li>You advance the vision</li></ul></li>
+        </ul>
+      </div>
+
+      <div class="bl-section">
+        <div class="bl-sec-title"><span class="bl-num">3</span> Proximity Versus Participation</div>
+        <ul class="bl-points">
+          <li>Proximity to revival is not the same as participation.</li>
+          <li>You can sit in revival and never move with it.</li>
+          <li class="bl-verse"><span class="bl-ref">Matthew 11:12 (KJV)</span> <em>“And from the days of John the Baptist until now the kingdom of heaven suffereth violence, and the violent take it by force.”</em></li>
+          <li>Revival is not automatic.</li>
+          <li>It must be entered, engaged, and advanced.</li>
+          <li>Do not assume you understand the vision because you are near it.</li>
+          <li>Ask. Learn. Serve. Run.</li>
+        </ul>
+      </div>
+
+      <div class="bl-section">
+        <div class="bl-sec-title"><span class="bl-num">4</span> Carrying the Flow</div>
+        <ul class="bl-points">
+          <li>The River runs because many carry the flow.</li>
+          <li>The functioning of this church does not move or depend on one anointing alone.</li>
+          <li>But on many, who are carrying their load and doing their part.</li>
+          <li class="bl-verse"><span class="bl-ref">Ecclesiastes 4:9 (KJV)</span> <em>“Two are better than one; because they have a good reward for their labour.”</em></li>
+          <li>From ushers to soul-winners.</li>
+          <li>From media to missions.</li>
+          <li>From ministry of helps to hospitality.</li>
+          <li>Everyone has a place.</li>
+          <li>If everyone carries their part, no one person is crushed by the load.</li>
+        </ul>
+      </div>
+
+      <div class="bl-section">
+        <div class="bl-sec-title"><span class="bl-num">5</span> Beyond Tampa</div>
+        <ul class="bl-points">
+          <li>Think beyond Tampa.</li>
+          <li>What God is doing here does not stop at the county line.</li>
+          <li class="bl-verse"><span class="bl-ref">Isaiah 54:2-3 (AMPC)</span> <em>“Enlarge the place of your tent, and let the curtains of your habitations be stretched out; spare not; lengthen your cords and strengthen your stakes, For you will spread abroad to the right hand and to the left; and your offspring will possess the nations…”</em></li>
+          <li>The River touches:<ul class="bl-sub"><li>Cities</li><li>States</li><li>Nations</li><li>Generations</li></ul></li>
+          <li>You may serve locally, but you are part of something global.</li>
+        </ul>
+      </div>
+
+      <div class="bl-section">
+        <div class="bl-sec-title"><span class="bl-num">6</span> Doing Your Part</div>
+        <ul class="bl-points">
+          <li>River family, 2026 is not about doing more.</li>
+          <li>It’s about doing our part.</li>
+          <li>Next week, I will show you how this vision is protected, sustained, and multiplied—and what each of us must guard so revival never leaks.</li>
+        </ul>
+      </div>
+    ` },
+  /* ── actual end time: 11,311 ── */
+  
+  { id:4, title:"Vision For The River at Tampa Bay Church Pt. 2",              description:"How we engage and support each other.",                           youtubeId:"nUNDBN1stxE",  startSec:8670,     endSec:8680,   bulletin:`
+      <div class="bl-scripture">
+        <div class="bl-scripture-kicker">Foundation Scripture</div>
+        <div class="bl-scripture-verse"><p class="bl-scripture-text">“Therefore, my beloved brethren, be ye stedfast, unmoveable, always abounding in the work of the Lord, forasmuch as ye know that your labour is not in vain in the Lord.”</p><div class="bl-scripture-ref">1 Corinthians 15:58 (KJV)</div></div>
+      </div>
+
+      <div class="bl-section">
+        <div class="bl-sec-title"><span class="bl-num">1</span> Momentum</div>
+        <ul class="bl-points">
+          <li>Momentum into the New Year.</li>
+          <li>Everyone in their place for 2026.</li>
+          <li>As we step into 2026, understand this:</li>
+          <li>Momentum is not maintained by emotion.</li>
+          <li>It is maintained by alignment.</li>
+          <li class="bl-verse"><span class="bl-ref">1 Corinthians 15:58 (AMPC)</span> <em>“Therefore, my beloved brethren, be firm (steadfast), immovable, always abounding in the work of the Lord [always being superior, excelling, doing more than enough in the service of the Lord], knowing and being continually aware that your labor in the Lord is not futile [it is never wasted or to no purpose].”</em></li>
+        </ul>
+      </div>
+
+      <div class="bl-section">
+        <div class="bl-sec-title"><span class="bl-num">2</span> Loyalty</div>
+        <ul class="bl-points">
+          <li>Loyalty to the vision comes before personal preference.</li>
+          <li>This house is built on assignment—not comfort.</li>
+          <li class="bl-verse"><span class="bl-ref">Luke 9:62 (KJV)</span> <em>“And Jesus said unto him, No man, having put his hand to the plough, and looking back, is fit for the kingdom of God.”</em></li>
+          <li>At The River:<ul class="bl-sub"><li>the vision comes first</li><li>the harvest comes first</li><li>the mission comes first</li></ul></li>
+        </ul>
+      </div>
+
+      <div class="bl-section">
+        <div class="bl-sec-title"><span class="bl-num">3</span> Every Part</div>
+        <ul class="bl-points">
+          <li>Every part must function—or the body suffers.</li>
+          <li>There are no unnecessary members in revival.</li>
+          <li class="bl-verse"><span class="bl-ref">1 Corinthians 12:18 (KJV)</span> <em>“But now hath God set the members every one of them in the body, as it hath pleased him.”</em></li>
+          <li>If your place is empty—the body feels it.</li>
+        </ul>
+      </div>
+
+      <div class="bl-section">
+        <div class="bl-sec-title"><span class="bl-num">4</span> Systems Protect Revival</div>
+        <ul class="bl-points">
+          <li>Fire without order eventually burns out.</li>
+          <li class="bl-verse"><span class="bl-ref">Proverbs 20:18a (KJV)</span> <em>“Every purpose is established by counsel.”</em></li>
+          <li>Structure does not quench the Spirit.</li>
+          <li>It carries the Spirit further.</li>
+        </ul>
+      </div>
+
+      <div class="bl-section">
+        <div class="bl-sec-title"><span class="bl-num">5</span> Protect the Core of the House</div>
+        <ul class="bl-points">
+          <li>Not every voice belongs in the inner circle.</li>
+          <li class="bl-verse"><span class="bl-ref">2 Timothy 2:2 (KJV)</span> <em>“And the things that thou hast heard of me among many witnesses, the same commit thou to faithful men, who shall be able to teach others also.”</em></li>
+          <li>Faithful before gifted.</li>
+          <li>Faithful before visible.</li>
+        </ul>
+      </div>
+
+      <div class="bl-section">
+        <div class="bl-sec-title"><span class="bl-num">6</span> Balancing Priorities</div>
+        <ul class="bl-points">
+          <li>Revival does not require one to neglect family or other commitments.</li>
+          <li>The person who has family—spouse and children—must not neglect their responsibilities <span class="bl-ref">(1 Cor. 7:32–34)</span>.</li>
+          <li>It is wise to expand prudently and to not neglect present duties by assuming other duties <span class="bl-ref">(Prov. 31:16 AMPC)</span>.</li>
+          <li>Healthy families build long-term revival.</li>
+          <li>Revival should amplify joy, not rob you of your joy.</li>
+          <li>God never called us to burn out.</li>
+          <li class="bl-verse"><span class="bl-ref">Psalms 127:2 (KJV)</span> <em>“It is vain for you to rise up early, to sit up late, to eat the bread of sorrows: for so he giveth his beloved sleep.”</em></li>
+          <li>Do nothing in your own strength or ability.</li>
+          <li>Trust in, lean on, rely on, and put your confidence in the Lord.</li>
+          <li>Follow His lead and obey His voice.</li>
+        </ul>
+      </div>
+
+      <div class="bl-section">
+        <div class="bl-sec-title"><span class="bl-num">7</span> Distractions</div>
+        <ul class="bl-points">
+          <li>Not every opportunity is from God.</li>
+          <li class="bl-verse"><span class="bl-ref">Nehemiah 6:3 (KJV)</span> <em>“And I sent messengers unto them, saying, I am doing a great work, so that I cannot come down: why should the work cease, whilst I leave it, and come down to you?”</em></li>
+          <li>The enemy will try to neutralize you.</li>
+          <li>Even good things can still be distractions.</li>
+          <li>If it pulls us away from the harvest, we say no.</li>
+          <li>If it distracts us from fulfilling the vision, we say no.</li>
+        </ul>
+      </div>
+
+      <div class="bl-section">
+        <div class="bl-sec-title"><span class="bl-num">8</span> Final Charge</div>
+        <ul class="bl-points">
+          <li>River family, this vision will not carry itself.</li>
+          <li>It will be carried by:<ul class="bl-sub"><li>Servants</li><li>Soul-winners</li><li>Givers</li><li>Leaders</li><li>Families</li><li>Faithful members</li></ul></li>
+          <li class="bl-verse"><span class="bl-ref">Philippians 1:6 (KJV)</span> <em>“Being confident of this very thing, that he which hath begun a good work in you will perform it until the day of Jesus Christ.”</em></li>
+          <li>2026 is a year where:<ul class="bl-sub"><li>Everyone takes their place</li><li>Everyone carries their part</li><li>And revival advances without interruption</li></ul></li>
+          <li>This is our house.</li>
+          <li>This is our vision.</li>
+          <li>And together — we run.</li>
+        </ul>
+      </div>
+    ` },
+  /* ── actual end time: 11,520 ── */
+  
+  { id:5, title:"The Year of Establishment",             description:"But the God of all grace, who hath called us unto his eternal glory by Christ Jesus, after that ye have suffered a while, make you perfect, stablish, strengthen, settle you. 1 Peter 5:10 KJV.",                             youtubeId:"veG0j1oAH9A",  startSec:11115,     endSec:11125,   bulletin:`
+      <div class="bl-scripture">
+        <div class="bl-scripture-kicker">Foundation Scripture</div>
+        <div class="bl-scripture-verse"><p class="bl-scripture-text">“But the God of all grace, who hath called us unto his eternal glory by Christ Jesus, after that ye have suffered a while, make you perfect, stablish, strengthen, settle you.”</p><div class="bl-scripture-ref">1 Peter 5:10 (KJV)</div></div>
+      </div>
+
+      <div class="bl-section">
+        <div class="bl-sec-title"><span class="bl-num">1</span> 2026 is the Year of Establishment</div>
+        <ul class="bl-points">
+          <li>2026 is not the year things begin.</li>
+          <li>It is the year things stand.</li>
+          <li>This is not a year of experimentation or trying.</li>
+          <li>This is not a year of motion without result.</li>
+          <li>This is the year of establishment.</li>
+          <li><strong>Definition:</strong> What God has spoken, initiated, and accelerated is now set in place, ordered, secured, and made permanent.</li>
+          <li>God does not accelerate something to abandon it.</li>
+          <li>God does not speak something to leave it unfinished.</li>
+          <li>God does not begin what He does not intend to establish <span class="bl-ref">(1 Pet. 5:10)</span>.</li>
+          <li>Establishment is not emotional, but stabilizing, strengthening, and settling.</li>
+        </ul>
+      </div>
+
+      <div class="bl-section">
+        <div class="bl-sec-title"><span class="bl-num">2</span> Understanding Establishment</div>
+        <ul class="bl-points">
+          <li>Establishment is God locking something in.</li>
+          <li>It is when:<ul class="bl-sub"><li>What was moving now stands</li><li>What was forming now functions</li><li>What was spoken now governs</li></ul></li>
+          <li>Acceleration moves you forward.</li>
+          <li>Establishment makes you immovable.</li>
+          <li>The five pillars of establishment: Divine order; fulfillment; alignment; manifestation; and harvest.</li>
+          <li>These are not themes, but operations of God active in 2026.</li>
+        </ul>
+      </div>
+
+      <div class="bl-section">
+        <div class="bl-sec-title"><span class="bl-num">3</span> Divine Order</div>
+        <ul class="bl-points">
+          <li>Everything brought into proper sequence, structure, and authority.</li>
+          <li>Confusion removed; government restored.</li>
+          <li>God establishes order, not chaos.</li>
+          <li class="bl-verse"><span class="bl-ref">Ecclesiastes 3:1 (KJV)</span> <em>“To every thing there is a season, and a time to every purpose under the heaven:”</em></li>
+          <li>In establishment, timing is corrected.</li>
+          <li>Things stop colliding and start sequencing.</li>
+          <li class="bl-verse"><span class="bl-ref">Colossians 1:17 (AMPC)</span> <em>“And He Himself existed before all things, and in Him all things consist (cohere, are held together).”</em></li>
+          <li>What was fragmented is now held together.</li>
+          <li>What was unstable now has structure.</li>
+          <li class="bl-verse"><span class="bl-ref">Proverbs 16:3 (KJV)</span> <em>“Commit thy works unto the Lord, and thy thoughts shall be established.”</em></li>
+          <li>When thoughts are established, actions follow order.</li>
+          <li>In 2026:<ul class="bl-sub"><li>Disorder is corrected</li><li>Misalignment is exposed</li><li>Authority is clarified</li></ul></li>
+          <li>Anything sustained by confusion will not survive establishment.</li>
+        </ul>
+      </div>
+
+      <div class="bl-section">
+        <div class="bl-sec-title"><span class="bl-num">4</span> Divine Fulfillment</div>
+        <ul class="bl-points">
+          <li>Promises completed; words spoken by God brought to their intended end.</li>
+          <li>No delays; no unfinished assignments.</li>
+          <li>God does not tease His people with promises.</li>
+          <li class="bl-verse"><span class="bl-ref">Numbers 23:19 (KJV)</span> <em>“God is not a man, that he should lie; neither the son of man, that he should repent: hath he said, and shall he not do it? or hath he spoken, and shall he not make it good?”</em></li>
+          <li>If God spoke it, He intends to complete it.</li>
+          <li class="bl-verse"><span class="bl-ref">Joshua 21:45 (KJV)</span> <em>“There failed not ought of any good thing which the Lord had spoken unto the house of Israel; all came to pass.”</em></li>
+          <li>Not some; not most; ALL came to pass.</li>
+          <li class="bl-verse"><span class="bl-ref">Luke 1:45 (KJV)</span> <em>“…there shall be a performance of those things which were told her from the Lord.”</em></li>
+          <li>Performance is fulfillment in action.</li>
+          <li>In 2026:<ul class="bl-sub"><li>Chapters are closed</li><li>Assignments are completed</li><li>Spoken words reach full conclusion</li></ul></li>
+          <li>This is a finishing year.</li>
+        </ul>
+      </div>
+
+      <div class="bl-section">
+        <div class="bl-sec-title"><span class="bl-num">5</span> Divine Alignment</div>
+        <ul class="bl-points">
+          <li>People, resources, timing, and purpose brought into exact position.</li>
+          <li>Nothing missing; nothing misplaced.</li>
+          <li>Alignment is not convenience; it is precision.</li>
+          <li class="bl-verse"><span class="bl-ref">Amos 3:3 (KJV)</span> <em>“Can two walk together, except they be agreed?”</em></li>
+          <li>God aligns through agreement—spiritually and structurally.</li>
+          <li class="bl-verse"><span class="bl-ref">Psalms 37:23 (KJV)</span> <em>“The steps of a good man are ordered by the Lord…”</em></li>
+          <li>Order produces direction; and direction produces momentum without friction.</li>
+          <li class="bl-verse"><span class="bl-ref">Ephesians 2:10 (KJV)</span> <em>“For we are his workmanship, created in Christ Jesus unto good works, which God hath before ordained that we should walk in them.”</em></li>
+          <li>You are not finding your path.</li>
+          <li>You are walking in one already prepared.</li>
+          <li>In 2026:<ul class="bl-sub"><li>Right relationships lock in</li><li>Resources meet assignment</li><li>Timing clicks into place</li></ul></li>
+          <li>What was forced falls away; what is God-ordained remains.</li>
+        </ul>
+      </div>
+
+      <div class="bl-section">
+        <div class="bl-sec-title"><span class="bl-num">6</span> Divine Manifestation</div>
+        <ul class="bl-points">
+          <li>What was hidden, prayed for, and believed, now made visible and undeniable.</li>
+          <li>Seen, known, and testified.</li>
+          <li>Faith was never meant to stay invisible forever.</li>
+          <li class="bl-verse"><span class="bl-ref">Mark 4:22 (KJV)</span> <em>“For there is nothing hid, which shall not be manifested; neither was any thing kept secret, but that it should come abroad.”</em></li>
+          <li>Manifestation is inevitable.</li>
+          <li class="bl-verse"><span class="bl-ref">Habakkuk 2:3 (KJV)</span> <em>“For the vision is yet for an appointed time, but at the end it shall speak, and not lie: though it tarry, wait for it; because it will surely come, it will not tarry.”</em></li>
+          <li>Tarrying does not mean cancelled; it means appointed.</li>
+          <li class="bl-verse"><span class="bl-ref">Romans 8:19 (NKJV)</span> <em>“For the earnest expectation of the creation eagerly waits for the revealing of the sons of God.”</em></li>
+          <li>What God is doing in you is meant to be seen.</li>
+          <li>In 2026:<ul class="bl-sub"><li>Prayers are answered openly</li><li>Results are measurable</li><li>Testimonies are undeniable</li></ul></li>
+          <li>What was whispered in prayer is now declared in public.</li>
+        </ul>
+      </div>
+
+      <div class="bl-section">
+        <div class="bl-sec-title"><span class="bl-num">7</span> Divine Harvest</div>
+        <ul class="bl-points">
+          <li>Reaping without loss; increase without strain.</li>
+          <li>Seedtime fulfilled in full measure.</li>
+          <li>Harvest is not luck; harvest is law.</li>
+          <li class="bl-verse"><span class="bl-ref">Galatians 6:9 (KJV)</span> <em>“In due season we shall reap, if we faint not.”</em></li>
+          <li>The only requirement is endurance.</li>
+          <li class="bl-verse"><span class="bl-ref">2 Corinthians 9:6 (KJV)</span> <em>“He which soweth bountifully shall reap also bountifully.”</em></li>
+          <li>Harvest responds to measure.</li>
+          <li class="bl-verse"><span class="bl-ref">Psalm 126:6 (KJV)</span> <em>“He shall doubtless come again with rejoicing, bringing his sheaves with him.”</em></li>
+          <li>Harvest is guaranteed—not maybe; but doubtless.</li>
+          <li>In 2026: Nothing wasted; nothing lost; nothing stolen.</li>
+          <li>This is not survival harvest, but establishment harvest.</li>
+        </ul>
+      </div>
+
+      <div class="bl-section">
+        <div class="bl-sec-title"><span class="bl-num">8</span> Closing Declaration</div>
+        <ul class="bl-points">
+          <li>2026 is the year of establishment.<ul class="bl-sub"><li>What God ordered stays ordered</li><li>What God promised is fulfilled</li><li>What God aligned remains aligned</li><li>What God revealed cannot be hidden again</li><li>What God planted is fully harvested</li></ul></li>
+          <li>Nothing remains theoretical, or unfinished, or unstable.</li>
+          <li>What God has begun—He has now established.</li>
+        </ul>
+      </div>
+    ` },
+  /* ── actual end time: 13,054 ── */
+  
+  { id:6, title:"What Happens When Believers Pray",          description:"How decisions are made and how you can participate.",             youtubeId:"l_AaFSS-Shc",  startSec:9953,     endSec:9963,   bulletin:`
+      <div class="bl-scripture">
+        <div class="bl-scripture-kicker">Foundation Scriptures</div>
+        <div class="bl-scripture-verse"><p class="bl-scripture-text">“I beseech you therefore, brethren, by the mercies of God, that ye present your bodies a living sacrifice, holy, acceptable unto God, which is your reasonable service. And be not conformed to this world: but be ye transformed by the renewing of your mind, that ye may prove what is that good, and acceptable, and perfect, will of God.”</p><div class="bl-scripture-ref">Romans 12:1-2 (KJV)</div></div>
+        <div class="bl-scripture-verse"><p class="bl-scripture-text">“And the very God of peace sanctify you wholly; and I pray God your whole spirit and soul and body be preserved blameless unto the coming of our Lord Jesus Christ. Faithful is he that calleth you, who also will do it.”</p><div class="bl-scripture-ref">1 Thessalonians 5:23-24 (KJV)</div></div>
+      </div>
+
+      <div class="bl-section">
+        <div class="bl-sec-title"><span class="bl-num">1</span> Confessions for the Mind</div>
+        <ul class="bl-points">
+          <li>I have the mind of Christ <span class="bl-ref">(1 Cor. 2:16)</span>.</li>
+          <li>I meditate on the Word of the Lord, day and night <span class="bl-ref">(Ps. 1:2)</span>.</li>
+          <li>My mind is being renewed by the Word of God <span class="bl-ref">(Rom. 12:2)</span>.</li>
+          <li>My mind is stayed on the Lord, and He keeps me in perfect peace <span class="bl-ref">(Isa. 26:3)</span>.</li>
+          <li>God has not given me a spirit of fear; but of power and of love and of a sound mind <span class="bl-ref">(2 Tim. 1:7)</span>.</li>
+          <li>I focus my mind and thinking on good things; things that are true, honest, upright, pure, lovely, virtuous, and praise-worthy <span class="bl-ref">(Phil. 4:8)</span>.</li>
+        </ul>
+      </div>
+
+      <div class="bl-section">
+        <div class="bl-sec-title"><span class="bl-num">2</span> Confessions for the Heart</div>
+        <ul class="bl-points">
+          <li>My heart is fixed, trusting in the Lord <span class="bl-ref">(Ps. 112:7)</span>.</li>
+          <li>I keep God’s Word before my eyes and in the center of my heart <span class="bl-ref">(Prov. 4:21)</span>.</li>
+          <li>I guard my heart with all diligence, for out of it flow the issues of life <span class="bl-ref">(Prov. 4:23)</span>.</li>
+          <li>I hide God’s Word in my heart so I will not sin against Him <span class="bl-ref">(Ps. 119:11)</span>.</li>
+          <li>I love the Lord my God with all my heart <span class="bl-ref">(Deut. 6:5)</span>.</li>
+        </ul>
+      </div>
+
+      <div class="bl-section">
+        <div class="bl-sec-title"><span class="bl-num">3</span> Confessions for the Eyes</div>
+        <ul class="bl-points">
+          <li>My eyes behold wondrous things out of God’s Word <span class="bl-ref">(Ps. 119:18)</span>.</li>
+          <li>My eyes look straight ahead, and my gaze is fixed forward <span class="bl-ref">(Prov. 4:25)</span>.</li>
+          <li>My eyes are on the Lord, and He delivers me from every snare <span class="bl-ref">(Ps. 25:15)</span>.</li>
+          <li>The Lord is my light; I will not walk in darkness <span class="bl-ref">(Ps. 27:1; John 8:12)</span>.</li>
+          <li>I do not look at the things which are seen, because they are temporary; but I look at the unseen things, that are eternal <span class="bl-ref">(2 Cor. 4:18)</span>.</li>
+        </ul>
+      </div>
+
+      <div class="bl-section">
+        <div class="bl-sec-title"><span class="bl-num">4</span> Confessions for the Ears</div>
+        <ul class="bl-points">
+          <li>My ears are attentive to wisdom and inclined to understanding <span class="bl-ref">(Prov. 2:2)</span>.</li>
+          <li>I pay attention to God’s Word, and I listen closely to His sayings <span class="bl-ref">(Prov. 4:20)</span>.</li>
+          <li>I hear the voice of the Good Shepherd, and I follow Him <span class="bl-ref">(John 10:27)</span>.</li>
+          <li>The Lord has opened my ears, and I am obedient to Him <span class="bl-ref">(Isa. 50:5)</span>.</li>
+          <li>I am swift to hear and slow to speak <span class="bl-ref">(James 1:19)</span>.</li>
+          <li>I am growing in wisdom because I am willing to hear and receive both instruction and correction <span class="bl-ref">(Prov. 15:31–32)</span>.</li>
+        </ul>
+      </div>
+
+      <div class="bl-section">
+        <div class="bl-sec-title"><span class="bl-num">5</span> Confessions for the Mouth, Lips &amp; Tongue</div>
+        <ul class="bl-points">
+          <li>The words of my mouth are acceptable in the sight of the Lord <span class="bl-ref">(Ps. 19:14)</span>.</li>
+          <li>My mouth speaks wisdom, and the law of kindness is on my tongue <span class="bl-ref">(Ps. 37:30; Prov. 31:26)</span>.</li>
+          <li>I guard my heart and I watch my mouth <span class="bl-ref">(Prov. 4:24)</span>.</li>
+          <li>Death and life are in the power of my tongue, and I choose life <span class="bl-ref">(Prov. 18:21)</span>.</li>
+          <li>I speak in faith, believing God’s Word <span class="bl-ref">(2 Cor. 4:13)</span>.</li>
+          <li>I hold fast to the profession of my faith, because God is faithful and keeps His promises <span class="bl-ref">(Heb. 10:23)</span>.</li>
+        </ul>
+      </div>
+
+      <div class="bl-section">
+        <div class="bl-sec-title"><span class="bl-num">6</span> Confessions for the Hands</div>
+        <ul class="bl-points">
+          <li>My hands are diligent, and the Lord blesses the work of my hands <span class="bl-ref">(Prov. 10:4; Deut. 28:12)</span>.</li>
+          <li>I keep my hands, and my heart, clean, pure, and submitted to the Lord; therefore, I walk in His blessings <span class="bl-ref">(Ps. 24:4–5)</span>.</li>
+          <li>I lift up holy hands without wrath or doubting <span class="bl-ref">(1 Tim. 2:8)</span>.</li>
+          <li>Whatever my hand finds to do, I do it with all my might <span class="bl-ref">(Ecc. 9:10)</span>.</li>
+        </ul>
+      </div>
+
+      <div class="bl-section">
+        <div class="bl-sec-title"><span class="bl-num">7</span> Confessions for the Feet</div>
+        <ul class="bl-points">
+          <li>My steps are directed and established by the Lord <span class="bl-ref">(Ps. 37:23)</span>.</li>
+          <li>I walk in paths of righteousness for His name’s sake <span class="bl-ref">(Ps. 23:3)</span>.</li>
+          <li>I ponder the path of my feet and turn away from evil <span class="bl-ref">(Prov. 4:26–27)</span>.</li>
+          <li>I walk in God’s ways and obey His commands; therefore, I am abundantly blessed <span class="bl-ref">(Lev. 26:3–12; Deut. 5:23; 8:6–10)</span>.</li>
+          <li>I walk uprightly, in integrity; therefore, there is no good thing that the Lord withholds from me <span class="bl-ref">(Ps. 26:11; 84:11)</span>.</li>
+          <li>My feet are ready to carry the gospel of peace <span class="bl-ref">(Isa. 52:7; Rom. 10:15)</span>.</li>
+        </ul>
+      </div>
+
+      <div class="bl-section">
+        <div class="bl-sec-title"><span class="bl-num">8</span> Confessions for the Body &amp; Health</div>
+        <ul class="bl-points">
+          <li>God’s Word is life to me and health and healing to all my flesh <span class="bl-ref">(Prov. 4:22)</span>.</li>
+          <li>My body is the temple of the Holy Spirit <span class="bl-ref">(1 Cor. 6:19–20)</span>.</li>
+          <li>The fear of the Lord brings health to my body and strength to my bones <span class="bl-ref">(Prov. 3:7–8)</span>.</li>
+          <li>The Lord renews my strength like the eagle’s; I shall run and not be weary, I shall walk and not faint <span class="bl-ref">(Isa. 40:31)</span>.</li>
+        </ul>
+      </div>
+
+      <div class="bl-section">
+        <div class="bl-sec-title"><span class="bl-num">9</span> Confession for My Whole Being</div>
+        <ul class="bl-points">
+          <li>I am fearfully and wonderfully made <span class="bl-ref">(Ps. 139:14)</span>.</li>
+          <li>I present my body as a living sacrifice, holy and acceptable to God <span class="bl-ref">(Rom. 12:1)</span>.</li>
+          <li>The God of peace sanctifies every part of me through and through; I am made pure and wholly consecrated to Himself. He will preserve my spirit and soul and body, sound and complete, so I may be found blameless at the coming of our Lord Jesus Christ the Messiah <span class="bl-ref">(1 Thess. 5:23)</span>.</li>
+        </ul>
+      </div>
+    ` },
+  /* ── actual end time: 11,963 ── */
+  
+  { id:7, title:"The Legal Authority of Prayer",          description:"Completing your path to full membership.",                        youtubeId:"TiKvfwVXiKk",  startSec:11180,     endSec:11190,   bulletin:`
+      <div class="bl-scripture">
+        <div class="bl-scripture-kicker">Foundation Scripture</div>
+        <div class="bl-scripture-verse"><p class="bl-scripture-text">“And this is the confidence that we have in him, that, if we ask any thing according to his will, he heareth us: And if we know that he hear us, whatsoever we ask, we know that we have the petitions that we desired of him.”</p><div class="bl-scripture-ref">1 John 5:14-15 (KJV)</div></div>
+      </div>
+
+      <div class="bl-section">
+        <div class="bl-sec-title"><span class="bl-num">1</span> Prayer Is Covenant Relationship</div>
+        <ul class="bl-points">
+          <li class="bl-verse"><span class="bl-ref">Genesis 17:7 (KJV)</span> <em>“And I will establish my covenant between me and thee and thy seed after thee… to be a God unto thee.”</em></li>
+          <li>Prayer flows from a covenant relationship—not religious habit, repetition, performance, or technique.</li>
+          <li>Prayer is not mechanical and God does not respond to formulas.</li>
+          <li>Prayer is communion between covenant partners, grounded in agreement.</li>
+          <li class="bl-verse"><span class="bl-ref">Hebrews 10:19-22 (KJV)</span> <em>“Having therefore, brethren, boldness to enter into the holiest by the blood of Jesus…”</em></li>
+          <li>Prayer begins with who you are in Christ, not what you feel.</li>
+          <li>Fellowship—not formula—is the basis of prayer.</li>
+          <li>Relationship gives access.</li>
+          <li>Covenant grants authority.</li>
+        </ul>
+      </div>
+
+      <div class="bl-section">
+        <div class="bl-sec-title"><span class="bl-num">2</span> Prayer Is a Legal Transaction</div>
+        <ul class="bl-points">
+          <li>Prayer is a legal transaction, not a religious ritual.</li>
+          <li>Prayer operates in the court of divine justice, responding to legal standing—not desperation or emotional appeal.</li>
+          <li>Prayer functions by declaring covenant truth, not pleading for mercy already granted.</li>
+          <li class="bl-verse"><span class="bl-ref">Isaiah 43:26 (KJV)</span> <em>“Put me in remembrance: let us plead together: declare thou, that thou mayest be justified.”</em></li>
+          <li>“Plead” means to present a legal case; not beg emotionally.</li>
+          <li>“Declare” means to speak authoritative truth; based on covenant promises.</li>
+          <li>God established prayer as a legal means of interaction between Heaven and earth.</li>
+          <li>Prayer is legal pleading, justified by covenant standing.</li>
+        </ul>
+      </div>
+
+      <div class="bl-section">
+        <div class="bl-sec-title"><span class="bl-num">3</span> Prayer Operates on God’s Word</div>
+        <ul class="bl-points">
+          <li>Prayer operates on God’s Word, not human emotion.</li>
+          <li>Feelings, tears, and emotion carry no authority in Heaven’s court.</li>
+          <li>Only truth moves Heaven.</li>
+          <li>Faith does not ask for sympathy; it enforces verdict.</li>
+          <li>Prayer works only when aligned with what God has already spoken.</li>
+          <li class="bl-verse"><span class="bl-ref">Psalm 138:2 (KJV)</span> <em>“…for thou hast magnified thy word above all thy name.”</em></li>
+          <li>God elevated His Word as His highest binding authority.</li>
+          <li>Prayer is ineffective without scriptural basis.</li>
+          <li class="bl-verse"><span class="bl-ref">Isaiah 55:11 (KJV)</span> <em>“So shall my word be that goeth forth out of my mouth: it shall not return unto me void, but it shall accomplish that which I please, and it shall prosper in the thing whereto I sent it.”</em></li>
+          <li>Heaven moves when the Word is spoken in agreement.</li>
+        </ul>
+      </div>
+
+      <div class="bl-section">
+        <div class="bl-sec-title"><span class="bl-num">4</span> God Bound Himself to His Word and His Order</div>
+        <ul class="bl-points">
+          <li>God is sovereign, yet self-restricted by His Word.</li>
+          <li>He does not violate what He has spoken.</li>
+          <li>God established order, authority, and delegation in the earth.</li>
+          <li>He acts only in harmony with His spoken Word and revealed order.</li>
+          <li class="bl-verse"><span class="bl-ref">Amos 3:7 (KJV)</span> <em>“Surely the Lord GOD will do nothing, but he revealeth his secret unto his servants the prophets.”</em></li>
+          <li>Revelation precedes manifestation; God reveals before He acts.</li>
+          <li>What He reveals becomes legal ground for prayer.</li>
+          <li class="bl-verse"><span class="bl-ref">Numbers 23:19 (KJV)</span> <em>“God is not a man, that he should lie; neither the son of man, that he should repent: hath he said, and shall he not do it? or hath he spoken, and shall he not make it good?”</em></li>
+          <li>Prayer enforces what Heaven has already decreed.</li>
+        </ul>
+      </div>
+
+      <div class="bl-section">
+        <div class="bl-sec-title"><span class="bl-num">5</span> God Chose to Govern the Earth Through Man</div>
+        <ul class="bl-points">
+          <li>Earthly authority is delegated.</li>
+          <li>God delegated dominion and authority to man <span class="bl-ref">(Gen. 1:26)</span>.</li>
+          <li class="bl-verse"><span class="bl-ref">Psalm 115:16 (KJV)</span> <em>“The earth hath he given to the children of men.”</em></li>
+          <li>Heaven operates legally through human cooperation.</li>
+          <li class="bl-verse"><span class="bl-ref">Luke 19:13 (KJV)</span> <em>“Occupy till I come.”</em></li>
+          <li>Prayer gives God legal access to move in earthly affairs.</li>
+          <li>Nothing happens in the earth unless prayer opens the door.</li>
+          <li class="bl-verse"><span class="bl-ref">Genesis 18:25 (KJV)</span> <em>“Shall not the Judge of all the earth do right?”</em></li>
+          <li>Abraham appealed to God as righteous Judge.</li>
+          <li>Prayer appeals to divine justice based on covenant righteousness.</li>
+          <li>God honors legal appeals grounded in truth.</li>
+        </ul>
+      </div>
+
+      <div class="bl-section">
+        <div class="bl-sec-title"><span class="bl-num">6</span> Prayer Is Agreement, Not Persuasion</div>
+        <ul class="bl-points">
+          <li>Prayer does not convince God to act.</li>
+          <li>God is not hesitant, reluctant, or withholding.</li>
+          <li class="bl-verse"><span class="bl-ref">Isaiah 1:18a (KJV)</span> <em>“Come now, and let us reason together, saith the Lord.”</em></li>
+          <li>Prayer aligns the believer with God’s already revealed will.</li>
+          <li>It does not try to persuade Him to create one.</li>
+          <li>Prayer speaks Heaven’s verdict into earthly situations.</li>
+          <li class="bl-verse"><span class="bl-ref">Jeremiah 33:3 (KJV)</span> <em>“Call unto me, and I will answer thee, and shew thee great and mighty things, which thou knowest not.”</em></li>
+          <li>“Call” implies authorized access.</li>
+          <li>God responds to covenant invitation, not emotional pressure.</li>
+          <li>Prayer unlocks what is already prepared.</li>
+        </ul>
+      </div>
+
+      <div class="bl-section">
+        <div class="bl-sec-title"><span class="bl-num">7</span> Prayer Is Judicial and Authoritative</div>
+        <ul class="bl-points">
+          <li>Prayer is judicial speech in the realm of the Spirit.</li>
+          <li class="bl-verse"><span class="bl-ref">Luke 10:19 (KJV)</span> <em>“Behold, I give unto you power… over all the power of the enemy…”</em></li>
+          <li>Authority flows from position.</li>
+          <li>We are legally heirs of God and joint heirs with Jesus Christ—seated with Him in heavenly places <span class="bl-ref">(Rom. 8:17; Gal. 4:7; Eph. 2:6)</span>.</li>
+          <li>Prayer does not plead for victory—but executes delegated dominion from a seated position of authority.</li>
+          <li>Prayer enforces Christ’s finished victory—declaring Heaven’s ruling over earthly conditions.</li>
+        </ul>
+      </div>
+
+      <div class="bl-section">
+        <div class="bl-sec-title"><span class="bl-num">8</span> Remember</div>
+        <ul class="bl-points">
+          <li>Prayer is legal, covenantal, and authoritative.</li>
+          <li>Prayer enforces what belongs to the believer by right.</li>
+          <li>Prayer operates by Word, not emotion.</li>
+          <li>Prayer is agreement with Heaven’s verdict. Prayer moves Heaven because Heaven already ruled.</li>
+        </ul>
+      </div>
+    ` },
+  /* ── actual end time: 13,661 ── */
+  
+  { id:8, title:"Prayer is a Joy, Not a Burden",         description:"Your formal welcome into membership.",                            youtubeId:"ugP519XDVZM",  startSec:10800,     endSec:10810,   bulletin:`
+      <div class="bl-scripture">
+        <div class="bl-scripture-kicker">Foundation Scripture</div>
+        <div class="bl-scripture-verse"><p class="bl-scripture-text">“I thank my God upon every remembrance of you, Always in every prayer of mine for you all making request with joy.”</p><div class="bl-scripture-ref">Philippians 1:3-4 (KJV)</div></div>
+      </div>
+
+      <div class="bl-section">
+        <div class="bl-sec-title"><span class="bl-num">1</span> Prayer Is Relationship, Not Pressure</div>
+        <ul class="bl-points">
+          <li>Prayer was never designed to be heavy.</li>
+          <li>Prayer is not obligation.</li>
+          <li>Prayer is relationship with a living God.</li>
+          <li>Pressure enters when religion replaces relationship.</li>
+          <li>Relationship produces ease.</li>
+          <li>Religion produces strain.</li>
+          <li>Prayer flows naturally from fellowship.</li>
+        </ul>
+      </div>
+
+      <div class="bl-section">
+        <div class="bl-sec-title"><span class="bl-num">2</span> Prayer Is Fellowship and Communion</div>
+        <ul class="bl-points">
+          <li>Prayer is shared life with God.</li>
+          <li>Prayer is interaction, not performance.</li>
+          <li>Prayer is communion, not requirement.</li>
+          <li>Fellowship is the foundation of prayer.</li>
+          <li class="bl-verse"><span class="bl-ref">1 John 1:3b (KJV)</span> <em>“…and truly our fellowship is with the Father, and with his Son Jesus Christ.”</em></li>
+          <li>Fellowship invites prayer.</li>
+          <li>Communion sustains prayer.</li>
+          <li>Relationship makes prayer effortless.</li>
+        </ul>
+      </div>
+
+      <div class="bl-section">
+        <div class="bl-sec-title"><span class="bl-num">3</span> Joy Is Found in God’s Presence</div>
+        <ul class="bl-points">
+          <li>Prayer brings the believer into God’s presence.</li>
+          <li>Joy is the atmosphere of true prayer.</li>
+          <li>Joy replaces heaviness.</li>
+          <li>Joy strengthens the heart.</li>
+          <li>In His presence is fullness of joy.</li>
+          <li class="bl-verse"><span class="bl-ref">Psalms 16:11 (KJV)</span> <em>“Thou wilt shew me the path of life: in thy presence is fulness of joy; at thy right hand there are pleasures for evermore.”</em></li>
+          <li>Joy is not manufactured.</li>
+          <li>Joy is encountered.</li>
+          <li>Prayer ushers the believer into joy.</li>
+        </ul>
+      </div>
+
+      <div class="bl-section">
+        <div class="bl-sec-title"><span class="bl-num">4</span> Prayer Is Something Believers Enjoy, Not Endure</div>
+        <ul class="bl-points">
+          <li>Prayer is not a task to survive.</li>
+          <li>Prayer is an encounter to enjoy.</li>
+          <li>When prayer becomes burdensome, life has drained out.</li>
+          <li>Living prayer is refreshing and life-giving.</li>
+          <li>Enjoyment indicates relationship.</li>
+          <li>Burden signals religion.</li>
+          <li>Joy confirms communion.</li>
+        </ul>
+      </div>
+
+      <div class="bl-section">
+        <div class="bl-sec-title"><span class="bl-num">5</span> Knowing God Personally Produces Joyful Prayer</div>
+        <ul class="bl-points">
+          <li>Joy in prayer flows from knowing God.</li>
+          <li>Relationship deepens delight.</li>
+          <li>Prayer becomes natural as intimacy grows.</li>
+          <li>Communion replaces strain.</li>
+          <li class="bl-verse"><span class="bl-ref">John 17:3 (KJV)</span> <em>“And this is life eternal, that they might know thee the only true God, and Jesus Christ, whom thou hast sent.”</em></li>
+          <li>Knowing God is life.</li>
+          <li>Life produces joy.</li>
+          <li>Joy permeates prayer.</li>
+        </ul>
+      </div>
+
+      <div class="bl-section">
+        <div class="bl-sec-title"><span class="bl-num">6</span> Prayer Restores Strength and Settles Peace</div>
+        <ul class="bl-points">
+          <li>Prayer does not drain strength.</li>
+          <li>Prayer restores strength.</li>
+          <li>Anxiety lifts in prayer.</li>
+          <li>Peace settles through communion.</li>
+          <li>The peace of God keeps your heart and mind.</li>
+          <li class="bl-verse"><span class="bl-ref">Philippians 4:6-7 (KJV)</span> <em>“Be careful for nothing; but in every thing by prayer and supplication with thanksgiving let your requests be made known unto God. And the peace of God, which passeth all understanding, shall keep your hearts and minds through Christ Jesus.”</em></li>
+          <li>Prayer exchanges anxiety for peace.</li>
+          <li>Peace guards the heart.</li>
+          <li>Prayer refreshes the soul.</li>
+        </ul>
+      </div>
+
+      <div class="bl-section">
+        <div class="bl-sec-title"><span class="bl-num">7</span> Joy Produces Freedom in Prayer</div>
+        <ul class="bl-points">
+          <li>Where there is joy, there is freedom.</li>
+          <li>Fear-driven prayer is replaced by delight.</li>
+          <li>Prayer becomes spontaneous and sincere.</li>
+          <li>Freedom invites consistency.</li>
+          <li>Joy releases flow.</li>
+          <li>Freedom removes resistance.</li>
+          <li>Prayer becomes life-giving.</li>
+        </ul>
+      </div>
+
+      <div class="bl-section">
+        <div class="bl-sec-title"><span class="bl-num">8</span> Prayer Is Delight, Not Duty</div>
+        <ul class="bl-points">
+          <li>Prayer is not driven by fear.</li>
+          <li>Prayer is born out of love.</li>
+          <li>Delight fuels consistency.</li>
+          <li>Love sustains communion.</li>
+          <li>Serve the Lord with gladness.</li>
+          <li class="bl-verse"><span class="bl-ref">Psalms 100:1-2 (KJV)</span> <em>“Make a joyful noise unto the Lord, all ye lands. Serve the Lord with gladness: come before his presence with singing.”</em></li>
+          <li>Gladness reflects joy.</li>
+          <li>Joy reflects relationship.</li>
+          <li>Relationship sustains prayer.</li>
+        </ul>
+      </div>
+
+      <div class="bl-section">
+        <div class="bl-sec-title"><span class="bl-num">9</span> Prayer Produces Life, Not Fatigue</div>
+        <ul class="bl-points">
+          <li>Prayer infuses life.</li>
+          <li>Prayer refreshes the spirit.</li>
+          <li>Prayer renews the mind.</li>
+          <li>Prayer restores perspective.</li>
+          <li>Life flows through communion.</li>
+          <li>Strength is renewed.</li>
+          <li>Joy remains.</li>
+        </ul>
+      </div>
+
+      <div class="bl-section">
+        <div class="bl-sec-title"><span class="bl-num">10</span> Prayer Summary</div>
+        <ul class="bl-points">
+          <li>Prayer is joy.</li>
+          <li>Prayer is fellowship.</li>
+          <li>Prayer is communion.</li>
+          <li>Prayer restores strength.</li>
+          <li>Prayer brings peace.</li>
+          <li>Prayer flows from love.</li>
+          <li>Prayer is delight, not burden.</li>
+        </ul>
+      </div>
+    ` }
+  /* ── actual end time: 12,695 ── */
+  
+].map(l => ({ ...l, duration: l.endSec - l.startSec }));
+
+function secToDisplay(s) {
+  const h = Math.floor(s/3600), m = Math.floor((s%3600)/60), sec = s%60;
+  if (h>0) return `${h}:${String(m).padStart(2,'0')}:${String(sec).padStart(2,'0')}`;
+  return `${m}:${String(sec).padStart(2,'0')}`;
+}
+
+/* ══════════════════════════════════════════════════════════
+   QUESTION POOLS
+══════════════════════════════════════════════════════════ */
+const QUESTION_POOLS = {
+  1:[
+   {q:"What is the soul goal for the River at Tampa Bay Church",options:["0 souls","100 million souls","100 per person"],answer:1},
+    {q:"We are believing God for ___________ for world missions.",options:["One billion dollars","Two Million dollars","Three thousand dollars"],answer:0},
+    {q:"The River Church is not a building, a brand, or an organization. It is a ___________.",options:["Club","Morgue","Move of the Spirit of God"],answer:2},
+    {q:"What is the anointing on this house?",options:["To preach the Gospel, to win the lost, to cast out devils, to lay hands on the sick, to train up revivalists, to take cities, to take nations, to plunder hell, and to populate heaven","To steal people from other churches","To raise up pew sitters and seat warmers"],answer:0},
+    {q:"This church is a ___________ to raise people up to send them to the far-flung corners of the globe.",options:["Helicopter Pad","iPad","Launching Pad"],answer:2},
+    {q:"We have become an epicenter to carry ___________ and to raise people up and train them and send them out.",options:["The Fire of God","Bitterness ","Religion and Tradition"],answer:0},
+    {q:"According to Zechariah 4:10, what should we not despise?",options:["Wishful thinking","Daily actions","The day of small beginnings"],answer:2},
+    {q:" What God ignited through The Stand has become a ___________",options:["Mistake","Movement","Disaster"],answer:1}
+  ],
+  2:[
+    {q:"What is the soul goal for the River at Tampa Bay Church",options:["0 souls","100 million souls","100 per person"],answer:1},
+    {q:"We are believing God for ___________ for world missions.",options:["One billion dollars","Two Million dollars","Three thousand dollars"],answer:0},
+    {q:"The River Church is not a building, a brand, or an organization. It is a ___________.",options:["Club","Morgue","Move of the Spirit of God"],answer:2},
+    {q:"What is the anointing on this house?",options:["To preach the Gospel, to win the lost, to cast out devils, to lay hands on the sick, to train up revivalists, to take cities, to take nations, to plunder hell, and to populate heaven","To steal people from other churches","To raise up pew sitters and seat warmers"],answer:0},
+    {q:"This church is a ___________ to raise people up to send them to the far-flung corners of the globe.",options:["Helicopter Pad","iPad","Launching Pad"],answer:2},
+    {q:"We have become an epicenter to carry ___________ and to raise people up and train them and send them out.",options:["The Fire of God","Bitterness ","Religion and Tradition"],answer:0},
+    {q:"According to Zachariah 4:10, what should we not despise?",options:["Wishful thinking","Daily actions","The day of small beginnings"],answer:2},
+    {q:" What God ignited through The Stand has become a ___________",options:["Mistake","Movement","Disaster"],answer:1}
+  ],
+  3:[
+    {q:"The River Church is not just a 'Sunday church' and it never has been. The River at Tampa Bay Church is:",options:["A Revival Church planted by God to win souls","A nice place to gather and make friends","A place where my family and friends meet once a week"],answer:0},
+    {q:"I am a ___________ of the vision.",options:["Spectator","Creator","Carrier"],answer:2},
+    {q:"The River Church is a:",options:["Stingy church","Generous church","Poor church"],answer:1},
+    {q:"Everyone who comes around this church carries the vision. What has been the vision of The River at Tampa Bay Church for 29 years?",options:["Maintain a quiet and comfortable environment for families to gather","To build the largest church in Florida","To win souls, raise up leaders, and touch nations of the earth"],answer:2},
+    {q:"You are not an ___________, you are a ___________ in what God is doing.",options:["Observer, Participator","Extra, Background character","Outside critic, silent critic"],answer:0},
+    {q:"The River Church is a local church with a ___________",options:["Limited reach","Global vision","Unknown focus"],answer:1},
+    {q:"River people are not ashamed. River people make:",options:["Noise wherever they go","Quiet deals","Bad decisions"],answer:0},
+    {q:"Revival is not automatic, it must be:",options:["Bought, Taught, and Shared","Observed from a safe distance","Entered, engaged and advanced"],answer:2},
+    {q:"What is the only hope for America?",options:["A new president","More money","A third great spiritual awakening"],answer:2},
+    {q:"What is the purpose of a River Church Member?",options:["To be a Sunday school teacher","To be a carrier of the anointing","To be a perfect church attendee"],answer:1},
+
+  ],
+  4:[
+    {q:"What is the scripture reference for the Vision?",options:["Mark 16:15","Matthew 28:18-20", "1 Corinthians 15:58"],answer:2},
+    {q:"This house is built on ___________",options:["accident","an assignment", "comfort"],answer:1},
+    {q:"What month and year did The River at Tampa Bay Church open?",options:["April 1989","December 1996","August 1997"],answer:1},
+    {q:"According to Luke 9:62, who is NOT fit for the Kingdom of God?",options:["The one who puts his hand to plow and looks back","The one who listens and obeys to all of God's commands","The one who follows the perfect will of God"],answer:0},
+    {q:"What comes first at The River at Tampa Bay?",options:["Vision","Harvest","Mission","All of the above"],answer:3},
+    {q:"Why is it important for everyone to take their place?",options:["Everyone plays a vital role in the vision","The part cannot function properly without the whole","The whole cannot function properly without the part","All of the above"],answer:3},
+    {q:"Who is responsible for winning souls?",options:["Everyone","Pastor Rodney","River University Students"],answer:0},
+    {q:"Why have we put some systems in place?",options:["There are no systems in place","To control and manipulate people", "To protect people and revival"],answer:2},
+    {q:"What does structure actually do?",options:["It quenches the Spirit of God","It carries the Spirit of God further","It does no harm or benefit"],answer:1},
+    {q:"What should you do if something pulls you away from the harvest?",options:["Let it pull you","Seek resolution or compromise","You have to say no"],answer:2},
+    {q:"A River Church Member should look for giftings before faithfulness.",options:["True","False"],answer:1},
+    {q:"A River Church Member should have a heart of Love and Forgiveness.",options:["True", "False"],answer:0}
+  ],
+  5:[
+   {q:"What you see, ___________ come to pass!",options:["Might","May","Shall"],answer:2},
+    {q:"What is Divine Order?",options:["Everything brought into proper sequence, structure & authority.","What was hidden, prayed for, and believed, now made visible & undeniable.","Reaping w/out loss, Increase w/out Strain, Seed time fulfilled in full measure, Harvest is not luck, it’s Law."],answer:0},
+    {q:"What is Divine Fulfillment?",options:["Alignment with people, resources, timing & purpose brought into the exact position.","Promises completed, words spoken by God to the intended end, no delays or unfinished assignments, God doesn’t tease his people with promises.","What was hidden, prayed for, and believed, now made visible & undeniable."],answer:1},
+    {q:"What is Divine Alignment?",options:["Promise completed, words spoken by God to the intended end, no delays or unfinished assignments, God doesn’t tease his people with promises", "Reaping w/out loss, Increase w/out strain, seed time fulfilled in full measure. Harvest is not luck, it’s Law.","Alignment with people, resources, timing & purpose brought into the exact position."],answer:2},
+     {q:"What is Divine Manifestation?",options:["Everything brought into proper sequence, structure & authority","Reaping w/out loss, increase w/out strain, seed time fulfilled in full measure, Harvest is not luck, it’s Law.","What was hidden, prayed for, and believed, now made visible & undeniable"],answer:2},
+    {q:"What is Divine Harvest?",options:["Reaping w/out loss, increase w/out strain, seed time fulfilled in full measure. Harvest is not luck, it’s Law","Promise completed, words spoken by God to the intended end, no delays or unfinished assignments, God doesn’t tease his people with promises","What was hidden, prayed for, and believed, now made visible & undeniable"],answer:0},
+    {q:"According to 1 Peter 5:10, you will be:",options:["Established, strengthened, and settled","Full of Pride, jealousy, and anger","Full of joy, power, and of the Holy Ghost"],answer:0},
+    {q:"What does acceleration do?",options:["Keeps you exactly the same","Moves you back","Moves you forward"],answer:2},
+    {q:"What does it mean to be established?",options:["To be unmovable","To be more spiritual","To change your mind every day"],answer:0},
+    {q:"What is an enemy to establishment?",options:["Structure", "Confusion", "Order"],answer:1},
+    {q:"What should one do when somebody else gets blessed?",options:["Get bitter and complain to God why it wasn't you","Ask the person if they can share their blessing with you","Rejoice with them and praise God because your blessing is on its way"],answer:2},
+    {q:"I will quit before my harvest comes.",options:["True", "False"],answer:1},
+    {q:"If God speaks it, he intends to complete it",options:["True", "False"],answer:0},
+  ],
+  6:[
+    {q:"How often should a person pray?",options:["Daily","Monthly","At least once a year"],answer:0},
+    {q:"We must pray until Heaven's purpose is ___________.",options:["ignored","heard","accomplished"],answer:2},
+    {q:"What should we expect from God when we pray?",options:["Nothing","That He will answer","To be heard"],answer:1},
+    {q:"God is always our ___________ and ___________",options:["source and supply","need and petition","enemy and opponent"],answer:0},
+    {q:"What is one of the reasons we need prayer?",options:["To beg","To advance and move forward","To appear more spiritual"],answer:1},
+    {q:"Who is the person established prayer?",options:["To beg","Pastor Rodney","Jesus"],answer:2},
+
+  ],
+  7:[
+    {q:"Prayer flows from:",options:["religious habit","covenant relationship","repetition"],answer:1},
+    {q:"Relationship gives ___________ , Covenant gives ___________.",options:["Access, Authority","Happiness, Comfort","Authority, Access"],answer:0},
+    {q:"The bible says we can come ___________ before the Throne because of the blood of Jesus",options:["timidly","pridefully","boldly"],answer:2},
+    {q:"What moves God?",options:["Faith","Desperation","Emotion"],answer:0},
+    {q:"What does prayer need in order to work?",options:["Repetition","Very strong desire","To be aligned with what God has already spoken"],answer:2},
+    {q:"Whosoever can have ___________.",options:["Whatsoever","Whatever","However"],answer:0},
+    {q:"To plead means to:",options:["Beg until your face turns blue", "Present a legal case", "Say the same prayer 100 times"],answer:1},
+    {q:"What do we do when we declare?",options:["Say the first thing that comes to mind", "Speak authoritative truth", "Sing hymns and songs unto the Lord"],answer:1},
+    {q:"God's will is His Word",options:["True", "False"],answer:0},
+    {q:"If I pray enough times, God will feel sorry for me and answer my prayers.",options:["True", "False"],answer:1}
+  ],
+  8:[
+   {q:"Pressure to pray enters when ___________ replaces relationship.",options:["Work","Business","Religion"],answer:2},
+    {q:"Where are you seated right now?",options:["In heavenly places","In the natural realm","On a chair"],answer:0},
+    {q:"What is the atmosphere of prayer?",options:["Trouble","Joy","Music"],answer:1},
+    {q:"According to Mark 11, what should you do when you pray?",options:["Nothing","Believe that you have receieved and you shall have it.","Pray more"],answer:1},
+    {q:"What does communion with God replace?",options:["Strain","Peace","Joy"],answer:0},
+    {q:"What is another part of prayer?",options:["Dancing","Blowing a shofar","Thanksgiving"],answer:2},
+    {q:"Prayer does what to our strength?",options:["Restores","Removes","Reduces"],answer:0},
+    {q:"Prayer is not to survive but ___________ to enjoy.",options:["a coincidence","an encounter","a ritual"],answer:1},
+    {q:"Prayer is a relationship.",options:["True", "False"],answer:0},
+    {q:"Prayer is only about asking.",options:["True", "False"],answer:1},
+
+  ]
+};
+
+/* ══════════════════════════════════════════════════════════
+   STATE
+══════════════════════════════════════════════════════════ */
+let currentUser    = null;
+let appState       = null;
+let ytPlayer       = null;
+let ytReady        = false;
+let pollInterval   = null;
+let timerInterval  = null;
+let videoCompleted = false;
+let activeLessonId = null;
+let lastAllowedSec = 0;
+let currentQuiz    = null;
+let isAdminSession = false;
+
+/* ══════════════════════════════════════════════════════════
+   YOUTUBE IFRAME API
+══════════════════════════════════════════════════════════ */
+window.onYouTubeIframeAPIReady = function() { ytReady = true; };
+
+function onPlayerReady(event) {
+  event.target.playVideo();
+  startEnforcementLoop();
+  startCountdownTimer();
+}
+
+function onPlayerStateChange(event) {
+  if (!window.YT) return;
+  if (event.data === YT.PlayerState.ENDED) markVideoComplete();
+}
+
+function onPlayerError(event) {
+  const box = document.getElementById('yt-error-msg');
+  if (box) {
+    box.style.display = 'flex';
+    box.innerHTML = `<div><div style="font-size:1.4rem;margin-bottom:0.5rem;">⚠</div><strong>Video could not be loaded.</div>`;
+  }
+}
+
+function startEnforcementLoop() {
+  clearInterval(pollInterval);
+  const lesson = LESSONS.find(l => l.id === activeLessonId);
+  if (!lesson) return;
+  lastAllowedSec = lesson.startSec;
+  pollInterval = setInterval(() => {
+    if (!ytPlayer || typeof ytPlayer.getCurrentTime !== 'function') return;
+    const cur = ytPlayer.getCurrentTime();
+    if (cur > lastAllowedSec + 2.5) { ytPlayer.seekTo(lastAllowedSec, true); return; }
+    if (cur > lastAllowedSec) lastAllowedSec = cur;
+    if (cur >= lesson.endSec) { clearInterval(pollInterval); ytPlayer.pauseVideo(); markVideoComplete(); }
+  }, 750);
+}
+
+function stopEnforcementLoop() { clearInterval(pollInterval); pollInterval = null; }
+
+function startCountdownTimer() {
+  clearInterval(timerInterval);
+  const lesson = LESSONS.find(l => l.id === activeLessonId);
+  if (!lesson) return;
+  let elapsed = 0;
+  timerInterval = setInterval(() => {
+    if (!ytPlayer || typeof ytPlayer.getPlayerState !== 'function') return;
+    if (!window.YT) return;
+    if (ytPlayer.getPlayerState() === YT.PlayerState.PLAYING) elapsed++;
+    const remaining = Math.max(0, lesson.duration - elapsed);
+    const badge = document.getElementById('timer-badge');
+    const label = document.getElementById('timer-label');
+    if (!badge) { clearInterval(timerInterval); return; }
+    if (remaining > 0) {
+      badge.textContent = secToDisplay(remaining) + ' remaining';
+      badge.className   = 'timer-badge';
+      if (label) label.textContent = 'Please watch the complete video lesson to continue…';
+    } else {
+      clearInterval(timerInterval);
+    }
+  }, 1000);
+}
+
+function stopCountdownTimer() { clearInterval(timerInterval); timerInterval = null; }
+
+function markVideoComplete() {
+  if (videoCompleted) return;
+  videoCompleted = true;
+  stopCountdownTimer(); stopEnforcementLoop();
+  const badge = document.getElementById('timer-badge');
+  const label = document.getElementById('timer-label');
+  const btn   = document.getElementById('btn-next');
+  if (badge) { badge.textContent = 'Lesson Complete!'; badge.className = 'timer-badge done'; }
+  if (label) label.textContent = 'Lesson video complete. Please take the quiz.';
+  if (btn)   btn.disabled = false;
+}
+
+function destroyPlayer() {
+  stopEnforcementLoop(); stopCountdownTimer();
+  if (ytPlayer) { try { ytPlayer.destroy(); } catch(e) {} ytPlayer = null; }
+  videoCompleted = false; activeLessonId = null; lastAllowedSec = 0;
+}
+
+/* ══════════════════════════════════════════════════════════
+   STORAGE HELPERS
+══════════════════════════════════════════════════════════ */
+function getUsers()    { try { return JSON.parse(localStorage.getItem('mp_users') || '{}'); } catch(e) { return {}; } }
+function saveUsers(u)  { localStorage.setItem('mp_users', JSON.stringify(u)); }
+function getUserState(uname) {
+  try { return JSON.parse(localStorage.getItem('mp_state_' + uname) || 'null') || { completedLessons:[], quizResults:{}, currentLesson:1, registeredAt: new Date().toISOString(), lastActive: new Date().toISOString() }; }
+  catch(e) { return { completedLessons:[], quizResults:{}, currentLesson:1, registeredAt: new Date().toISOString(), lastActive: new Date().toISOString() }; }
+}
+function saveUserState() {
+  if (currentUser && !isAdminSession) {
+    appState.lastActive = new Date().toISOString();
+    localStorage.setItem('mp_state_' + currentUser.username, JSON.stringify(appState));
+  }
+}
+
+/* ══════════════════════════════════════════════════════════
+   AUTH  — with XSS protection, rate limiting, input validation
+══════════════════════════════════════════════════════════ */
+function switchAuthTab(tab) {
+  document.querySelectorAll('.auth-tab').forEach((t, i) =>
+    t.classList.toggle('active', (i===0 && tab==='login') || (i===1 && tab==='register')));
+  document.getElementById('login-form').classList.toggle('hidden', tab !== 'login');
+  document.getElementById('register-form').classList.toggle('hidden', tab !== 'register');
+  hideAuthError();
+}
+
+function showAuthError(msg)   { const el = document.getElementById('auth-error');   el.textContent = msg; el.style.display = 'block'; }
+function showAuthLockout(msg) { const el = document.getElementById('auth-lockout'); el.textContent = msg; el.style.display = 'block'; }
+function hideAuthError()      { document.getElementById('auth-error').style.display = 'none'; document.getElementById('auth-lockout').style.display = 'none'; }
+
+async function doLogin() {
+  hideAuthError();
+
+  /* Check lockout */
+  const mins = isLockedOut();
+  if (mins > 0) { showAuthLockout(`Too many failed attempts. Please wait ${mins} minute${mins>1?'s':''} before trying again.`); return; }
+
+  const username = document.getElementById('login-username').value.trim().toLowerCase();
+  const password = document.getElementById('login-password').value;
+
+  /* Basic validation */
+  if (!username || !password) { showAuthError('Please enter your username and password.'); return; }
+
+  /* Admin login path — hash-verified */
+  if (username === ADMIN_USERNAME) {
+    const hash = await sha256(password);
+    if (hash === ADMIN_PASSWORD_HASH) {
+      clearAttempts();
+      isAdminSession = true;
+      sessionStorage.setItem('mp_admin_session', '1');
+      showAdminPanel();
+    } else {
+      recordFailedAttempt();
+      showAuthError('Username or password is incorrect.');
+    }
+    document.getElementById('login-password').value = '';
+    return;
+  }
+
+  /* Regular user login */
+  if (!USERNAME_REGEX.test(username)) { showAuthError('Invalid username format.'); return; }
+
+  const users = getUsers();
+  /* Timing-safe-ish: always hash even if user not found */
+  const storedHash = users[username] ? users[username].password : 'x';
+  const inputHash  = await sha256(password + (users[username] ? users[username].salt || '' : ''));
+
+  if (!users[username] || storedHash !== inputHash) {
+    const count = recordFailedAttempt();
+    const remaining = MAX_ATTEMPTS - count;
+    showAuthError(remaining > 0
+      ? `Username or password is incorrect. (${remaining} attempt${remaining!==1?'s':''} remaining)`
+      : 'Account temporarily locked. Please wait 15 minutes.');
+    document.getElementById('login-password').value = '';
+    return;
+  }
+
+  clearAttempts();
+  document.getElementById('login-password').value = '';
+  loginUser(username, users[username].name);
+}
+
+async function doRegister() {
+  hideAuthError();
+
+  const mins = isLockedOut();
+  if (mins > 0) { showAuthLockout(`Please wait ${mins} minute${mins>1?'s':''} before trying again.`); return; }
+
+  const name     = document.getElementById('reg-name').value.trim();
+  const username = document.getElementById('reg-username').value.trim().toLowerCase();
+  const password = document.getElementById('reg-password').value;
+
+  /* Input validation */
+  if (!name || !username || !password) { showAuthError('Please fill in all fields.'); return; }
+  if (!NAME_REGEX.test(name))          { showAuthError('Name contains invalid characters.'); return; }
+  if (!USERNAME_REGEX.test(username))  { showAuthError('Username may only contain letters, numbers, underscores, hyphens, and dots (3–30 characters).'); return; }
+  if (username === ADMIN_USERNAME)     { showAuthError('That username is not available.'); return; }
+  if (password.length < 8)            { showAuthError('Password must be at least 8 characters.'); return; }
+  if (password.length > 128)          { showAuthError('Password is too long.'); return; }
+
+  /* Check for common/weak passwords */
+  const weak = ['password','12345678','password1','iloveyou','welcome1','river2024'];
+  if (weak.includes(password.toLowerCase())) { showAuthError('Please choose a stronger password.'); return; }
+
+  const users = getUsers();
+  if (users[username]) { showAuthError('That username is already taken. Please choose another.'); return; }
+
+  /* Salt + hash the password */
+  const salt = Array.from(crypto.getRandomValues(new Uint8Array(16))).map(b=>b.toString(16).padStart(2,'0')).join('');
+  const hash = await sha256(password + salt);
+
+  users[username] = {
+    name:       name,
+    password:   hash,
+    salt:       salt,
+    registeredAt: new Date().toISOString()
+  };
+  saveUsers(users);
+  document.getElementById('reg-password').value = '';
+  loginUser(username, name);
+}
+
+function loginUser(username, name) {
+  sessionStorage.setItem('mp_session', JSON.stringify({ username }));
+  currentUser = { username, name };
+  appState    = getUserState(username);
+  document.getElementById('auth-screen').classList.remove('active');
+  document.getElementById('app-screen').classList.add('active');
+  document.getElementById('header-username').textContent = esc(name);
+  document.getElementById('header-avatar').textContent   = name.charAt(0).toUpperCase();
+  renderSidebar();
+  showDashboard();
+}
+
+function doLogout() {
+  destroyPlayer();
+  sessionStorage.removeItem('mp_session');
+  sessionStorage.removeItem('mp_admin_session');
+  saveUserState();
+  currentUser = null; appState = null; isAdminSession = false;
+  document.getElementById('app-screen').classList.remove('active');
+  document.getElementById('admin-screen').classList.remove('active');
+  document.getElementById('auth-screen').classList.add('active');
+  hideAuthError();
+}
+
+/* ══════════════════════════════════════════════════════════
+   SIDEBAR
+══════════════════════════════════════════════════════════ */
+function renderSidebar() {
+  const completed = appState.completedLessons.length;
+  const total     = LESSONS.length;
+  const pct       = Math.round((completed / total) * 100);
+  document.getElementById('sidebar-progress').style.width      = pct + '%';
+  document.getElementById('sidebar-progress-label').textContent = completed + ' of ' + total + ' lessons complete';
+
+  const nav = document.getElementById('lesson-nav');
+  nav.innerHTML = '';
+
+  const dashItem = document.createElement('div');
+  dashItem.className = 'lesson-nav-item';
+  dashItem.style.cssText = 'border-bottom:1px solid var(--light-gray);margin-bottom:0.25rem;';
+  dashItem.innerHTML = `<div class="nav-num" style="background:var(--navy);color:white;font-size:0.7rem;">⌂</div><div class="nav-info"><div class="nav-label">Dashboard</div><div class="nav-sublabel">Overview &amp; progress</div></div>`;
+  dashItem.onclick = showDashboard;
+  nav.appendChild(dashItem);
+
+  LESSONS.forEach(lesson => {
+    const isCompleted = appState.completedLessons.includes(lesson.id);
+    const isActive    = appState.currentLesson === lesson.id;
+    const isLocked    = !isCompleted && lesson.id > (appState.currentLesson || 1);
+    const item = document.createElement('div');
+    item.className = 'lesson-nav-item' + (isCompleted?' completed':'') + (isActive&&!isCompleted?' active':'') + (isLocked?' locked':'');
+    item.innerHTML = `<div class="nav-num">${isCompleted?'✓':lesson.id}</div><div class="nav-info"><div class="nav-label">${esc(lesson.title)}</div><div class="nav-sublabel">${isCompleted?'Complete':isLocked?'Locked':'In progress'}</div></div>`;
+    if (!isLocked) item.onclick = () => isCompleted ? showDashboard() : startLesson(lesson.id);
+    nav.appendChild(item);
+  });
+}
+
+/* ══════════════════════════════════════════════════════════
+   DASHBOARD
+══════════════════════════════════════════════════════════ */
+function showDashboard() {
+  destroyPlayer(); renderSidebar();
+  const completed  = appState.completedLessons.length;
+  const total      = LESSONS.length;
+  const nextLesson = LESSONS.find(l => !appState.completedLessons.includes(l.id));
+  if (completed === total) { showCompletion(); return; }
+
+  const mc = document.getElementById('main-content');
+  mc.innerHTML = `
+    <div class="dashboard-hero">
+      <h2>Welcome back, ${esc(currentUser.name.split(' ')[0])}!</h2>
+      <p>Complete these 8 lessons and their quizzes to become a River Church Member.</p>
+      <div class="hero-stats">
+        <div class="hero-stat"><span>Lessons Complete</span><strong>${completed} / ${total}</strong></div>
+        <div class="hero-stat"><span>Overall Progress</span><strong>${Math.round((completed/total)*100)}%</strong></div>
+        <div class="hero-stat"><span>Next Up</span><strong>Lesson ${nextLesson ? nextLesson.id : '—'}</strong></div>
+      </div>
+      ${nextLesson ? `<button class="btn-continue" onclick="startLesson(${nextLesson.id})">▶ Continue — Lesson ${nextLesson.id}</button>` : ''}
+    </div>
+    <div style="font-family:'Playfair Display',serif;font-size:1.1rem;color:var(--navy);margin-bottom:1rem;font-weight:600;">All Lessons</div>
+    <div class="lessons-grid">
+      ${LESSONS.map(l => {
+        const done   = appState.completedLessons.includes(l.id);
+        const isNext = nextLesson && l.id === nextLesson.id;
+        const locked = !done && l.id > (appState.currentLesson || 1);
+        return `<div class="lesson-card ${done?'completed-card':isNext?'active-card':locked?'locked-card':''}" onclick="${locked?'':('startLesson('+l.id+')')}">
+          <div class="card-num">Lesson ${l.id}</div>
+          <div class="card-title">${esc(l.title)}</div>
+          <div class="card-status"><span class="status-dot ${done?'status-done':isNext?'status-active':'status-locked'}"></span><span style="color:var(--text-muted)">${done?'Completed':isNext?'Continue':locked?'Locked':'Available'}</span></div>
+        </div>`;
+      }).join('')}
+    </div>`;
+}
+
+/* ══════════════════════════════════════════════════════════
+   LESSON + VIDEO
+══════════════════════════════════════════════════════════ */
+function startLesson(lessonId) {
+  destroyPlayer();
+  const lesson = LESSONS.find(l => l.id === lessonId);
+  if (!lesson) return;
+  activeLessonId = lessonId; videoCompleted = false;
+  appState.currentLesson = lessonId; saveUserState(); renderSidebar();
+
+  const mc = document.getElementById('main-content');
+  mc.innerHTML = `
+    <div class="lesson-header">
+      <button class="btn-back" onclick="showDashboard()">← Back</button>
+      <div class="lesson-title-area">
+        <h2>Lesson ${lesson.id}: ${esc(lesson.title)}</h2>
+        <p>${esc(lesson.description)}</p>
+        <div class="ts-pills">
+                    <span class="ts-pill">⏱ Duration: ${secToDisplay(lesson.duration)}</span>
+        </div>
+      </div>
+    </div>
+    <div class="lesson-stage">
+      <div class="video-col">
+        <div class="video-wrapper" id="video-wrapper">
+          <div class="video-overlay" id="video-overlay">
+            <div class="play-icon" onclick="loadYTPlayer(${lesson.id})">
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="white"><path d="M8 5v14l11-7z"/></svg>
+            </div>
+            <h3>Lesson ${lesson.id}: ${esc(lesson.title)}</h3>
+            <p>You must watch the complete lesson before the quiz unlocks.</p>
+          </div>
+          <div id="yt-player-div" style="width:100%;height:100%;"></div>
+          <div id="yt-error-msg" style="display:none;position:absolute;inset:0;background:rgba(8,12,20,0.9);color:#ffcccc;align-items:center;justify-content:center;text-align:left;padding:2rem;font-size:0.85rem;z-index:10;border-radius:var(--radius);line-height:1.7;"></div>
+        </div>
+      </div>
+      <aside class="bulletin" id="bulletin">
+        <div class="bulletin-head">
+          <div class="bulletin-kicker">Bulletin</div>
+          <h3>Lesson ${lesson.id} Bulletin</h3>
+        </div>
+        <div class="bulletin-body" id="bulletin-body">
+          ${lesson.bulletin && lesson.bulletin.trim()
+            ? lesson.bulletin
+            : `<p class="bulletin-empty">The bulletin for this lesson will appear here.</p>`}
+        </div>
+      </aside>
+    </div>
+    <div class="video-info-bar">
+      <div class="info-item">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        <span id="timer-label">Watch the full lesson to continue</span>
+      </div>
+      <div class="timer-badge" id="timer-badge">${secToDisplay(lesson.duration)}</div>
+    </div>
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:1rem;margin-bottom:1.5rem;">
+      <p style="font-size:0.82rem;color:var(--text-muted);max-width:520px;">Seeking and fast-forwarding are disabled. <br>The quiz will unlock automatically when the lesson finishes.</p>
+      <button class="btn-next-lesson" id="btn-next" disabled onclick="goToQuiz(${lesson.id})">Continue to Quiz →</button>
+    </div>
+    <div style="background:var(--white);border-radius:var(--radius);padding:1.25rem;border:1.5px solid var(--light-gray);">
+      <div style="font-size:0.8rem;font-weight:600;text-transform:uppercase;letter-spacing:0.06em;color:var(--text-muted);margin-bottom:0.5rem;">About This Lesson</div>
+      <p style="font-size:0.9rem;color:var(--text);line-height:1.6;">${esc(lesson.description)} Watch the full video lesson, then answer 5 quiz questions to unlock the next lesson.</p>
+    </div>`;
+
+  syncBulletinHeight();
+}
+
+/* Keep the bulletin panel the same height as the video on desktop so it
+   scrolls internally; on mobile (stacked) let it use its own height. */
+let bulletinRO = null;
+let bulletinResizeHandler = null;
+function syncBulletinHeight() {
+  if (bulletinRO) { bulletinRO.disconnect(); bulletinRO = null; }
+  if (bulletinResizeHandler) { window.removeEventListener('resize', bulletinResizeHandler); bulletinResizeHandler = null; }
+  const video = document.getElementById('video-wrapper');
+  const panel = document.getElementById('bulletin');
+  if (!video || !panel) return;
+  /* Defer the layout write to the next frame. Writing height synchronously
+     inside the ResizeObserver callback is what triggers the benign
+     "ResizeObserver loop completed with undelivered notifications" warning. */
+  let scheduled = false;
+  const apply = () => {
+    if (scheduled) return;
+    scheduled = true;
+    requestAnimationFrame(() => {
+      scheduled = false;
+      const v = document.getElementById('video-wrapper');
+      const p = document.getElementById('bulletin');
+      if (!v || !p) return;
+      p.style.height = window.innerWidth <= 960 ? '' : v.offsetHeight + 'px';
+    });
+  };
+  apply();
+  if (window.ResizeObserver) {
+    bulletinRO = new ResizeObserver(apply);
+    bulletinRO.observe(video);
+  }
+  bulletinResizeHandler = apply;
+  window.addEventListener('resize', bulletinResizeHandler);
+}
+
+function loadYTPlayer(lessonId) {
+  const lesson = LESSONS.find(l => l.id === lessonId);
+  if (!lesson) return;
+  const overlay = document.getElementById('video-overlay');
+  if (overlay) overlay.style.display = 'none';
+  if (!ytReady || !window.YT || !window.YT.Player) { setTimeout(() => loadYTPlayer(lessonId), 600); return; }
+  ytPlayer = new YT.Player('yt-player-div', {
+    width:'100%', height:'100%', videoId: lesson.youtubeId,
+    playerVars: { autoplay:1, start:lesson.startSec, end:lesson.endSec, controls:0, disablekb:0, fs:0, modestbranding:1, rel:0, iv_load_policy:3 },
+    events: { onReady:onPlayerReady, onStateChange:onPlayerStateChange, onError:onPlayerError }
+  });
+}
+
+/* ══════════════════════════════════════════════════════════
+   QUIZ
+══════════════════════════════════════════════════════════ */
+function pickRandom(pool, count) { return [...pool].sort(() => Math.random()-0.5).slice(0,count); }
+
+function goToQuiz(lessonId) {
+  destroyPlayer();
+  currentQuiz = { lessonId, questions:pickRandom(QUESTION_POOLS[lessonId]||[],5), currentQ:0, answers:[], score:0, selectedOption:null };
+  renderQuestion();
+}
+
+function renderQuestion() {
+  const { questions, currentQ } = currentQuiz;
+  const q      = questions[currentQ];
+  const lesson = LESSONS.find(l => l.id === currentQuiz.lessonId);
+  document.getElementById('main-content').innerHTML = `
+    <div class="quiz-container">
+      <div class="quiz-header">
+        <div class="quiz-badge">Quiz — Lesson ${currentQuiz.lessonId}</div>
+        <h2>${esc(lesson.title)}</h2>
+        <p>Answer 5 questions. Score 3 or more correct to pass.</p>
+      </div>
+      <div class="quiz-progress-row">
+        ${questions.map((_,i) => `<div class="quiz-prog-step ${i<currentQ?'done':i===currentQ?'current':''}"></div>`).join('')}
+      </div>
+      <div class="question-card">
+        <div class="q-number">Question ${currentQ+1} of ${questions.length}</div>
+        <div class="q-text">${esc(q.q)}</div>
+        <div class="options-list">
+          ${q.options.map((opt,i) => `<button class="option-btn" onclick="selectOption(${i})" id="opt-${i}"><span class="option-letter">${String.fromCharCode(65+i)}</span><span>${esc(opt)}</span></button>`).join('')}
+        </div>
+        <div class="feedback-box" id="feedback-box"></div>
+      </div>
+      <div class="quiz-nav">
+        <div style="font-size:0.85rem;color:var(--text-muted);">Score: <strong>${currentQuiz.score}</strong> / ${currentQ} correct so far</div>
+        <div>
+          <button class="btn-submit-answer" id="btn-submit" disabled onclick="submitAnswer()">Check Answer</button>
+          <button class="btn-next-q" id="btn-next-q" onclick="nextQuestion()">Next →</button>
+        </div>
+      </div>
+    </div>`;
+  currentQuiz.selectedOption = null;
+}
+
+function selectOption(idx) {
+  /* No early-return — users can freely change their answer until they click Check Answer */
+  currentQuiz.selectedOption = idx;
+  document.querySelectorAll('.option-btn').forEach((b,i) => b.classList.toggle('selected', i===idx));
+  document.getElementById('btn-submit').disabled = false;
+}
+
+function submitAnswer() {
+  const q = currentQuiz.questions[currentQuiz.currentQ];
+  const selected = currentQuiz.selectedOption;
+  if (selected === null) return;
+  const correct = selected === q.answer;
+  if (correct) currentQuiz.score++;
+  currentQuiz.answers.push({ selected, correct });
+  document.querySelectorAll('.option-btn').forEach((b,i) => {
+    b.disabled = true;
+    if (i===q.answer) b.classList.add('correct');
+    else if (i===selected && !correct) b.classList.add('incorrect');
+    b.classList.remove('selected');
+  });
+  const fb = document.getElementById('feedback-box');
+  fb.className   = 'feedback-box ' + (correct?'correct':'incorrect');
+  fb.textContent = correct ? '✓ Correct! Well done.' : '✗ Incorrect. The correct answer is: ' + q.options[q.answer];
+  document.getElementById('btn-submit').style.display = 'none';
+  const nxt = document.getElementById('btn-next-q');
+  nxt.style.display = 'inline-flex';
+  nxt.textContent   = currentQuiz.currentQ < currentQuiz.questions.length-1 ? 'Next Question →' : 'See Results →';
+}
+
+function nextQuestion() {
+  currentQuiz.currentQ++;
+  if (currentQuiz.currentQ >= currentQuiz.questions.length) showQuizResult();
+  else renderQuestion();
+}
+
+function showQuizResult() {
+  const { score, questions, lessonId } = currentQuiz;
+  const total  = questions.length;
+  const pct    = Math.round((score/total)*100);
+  const pass   = score >= 3;
+  const lesson = LESSONS.find(l => l.id === lessonId);
+  appState.quizResults[lessonId] = { score, total, passed:pass, attemptedAt: new Date().toISOString() };
+  if (pass) {
+    if (!appState.completedLessons.includes(lessonId)) appState.completedLessons.push(lessonId);
+    const nextId = lessonId+1;
+    if (nextId <= LESSONS.length && appState.currentLesson <= lessonId) appState.currentLesson = nextId;
+  }
+  saveUserState(); renderSidebar();
+  document.getElementById('main-content').innerHTML = `
+    <div class="quiz-container">
+      <div class="quiz-result">
+        <div class="result-score-ring ${pass?'pass':'fail'}">
+          <div class="score-num" style="color:${pass?'var(--success)':'var(--danger)'}">${score}/${total}</div>
+          <div class="score-label">${pct}%</div>
+        </div>
+        <h2 class="result-title">${pass?'Lesson Complete!':"Let's Try Again"}</h2>
+        <p class="result-sub">${pass?`You scored ${score} out of ${total}. Lesson ${lessonId} is now complete!`:`You scored ${score} out of ${total}. You need at least 3 correct to pass. You can rewatch and retry.`}</p>
+        ${pass && lessonId < LESSONS.length ? `<button class="btn-next-lesson" style="margin:0 auto;" onclick="startLesson(${lessonId+1})">Start Lesson ${lessonId+1} →</button>`:''}
+        ${pass && lessonId === LESSONS.length ? `<button class="btn-next-lesson" style="margin:0 auto;background:var(--success);" onclick="showCompletion()">Complete the Membership Course!</button>`:''}
+        ${!pass ? `<div style="display:flex;gap:1rem;justify-content:center;flex-wrap:wrap;margin-top:0.5rem;"><button class="btn-next-lesson" style="background:var(--blue);" onclick="startLesson(${lessonId})">↺ Rewatch &amp; Retry</button><button class="btn-back" onclick="showDashboard()" style="padding:0.75rem 1.5rem;">Dashboard</button></div>`:''}
+      </div>
+    </div>`;
+}
+
+/* ══════════════════════════════════════════════════════════
+   COMPLETION
+══════════════════════════════════════════════════════════ */
+function showCompletion() {
+  const today = new Date().toLocaleDateString('en-US', { year:'numeric', month:'long', day:'numeric' });
+  document.getElementById('main-content').innerHTML = `
+    <div class="completion-screen">
+      <div class="completion-icon"><img src="https://mp-template-images.s3.us-east-1.amazonaws.com/1775594299903-Primary+Logo+-+Copy.png" alt="Logo" style="width:120%;height:120%;object-fit:contain;" onerror="this.style.display='none';"></div>
+      <h2>Congratulations!</h2>
+      <p>You have successfully completed all 8 lessons.<br> We will contact you via email to invite you to our next Membership Class.</p>
+      <div class="membership-card">
+        <div class="mc-label">Certificate of Completion</div>
+        <div class="mc-name">${esc(currentUser.name)}</div>
+        <div class="mc-date">Completed on ${today}</div>
+        <div style="margin-top:1rem;font-size:0.72rem;opacity:0.5;letter-spacing:0.1em;text-transform:uppercase;">Member Applicant<br>Completed River Church Middle Course</div>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:0.75rem;margin-bottom:2rem;text-align:left;">
+        ${LESSONS.map(l=>`<div style="background:var(--white);border:1.5px solid #a8d8be;border-radius:var(--radius-sm);padding:0.75rem;"><div style="font-size:0.7rem;text-transform:uppercase;letter-spacing:0.06em;color:var(--success);font-weight:600;margin-bottom:0.25rem;">✓ Complete</div><div style="font-size:0.82rem;font-weight:500;color:var(--text);line-height:1.3;">${esc(l.title)}</div></div>`).join('')}
+      </div>
+      <button class="btn-continue" style="background:var(--navy);color:white;border:none;" onclick="showDashboard()">Return to Dashboard</button>
+    </div>`;
+}
+
+/* ══════════════════════════════════════════════════════════
+   ADMIN PANEL
+══════════════════════════════════════════════════════════ */
+function showAdminPanel() {
+  document.getElementById('auth-screen').classList.remove('active');
+  document.getElementById('app-screen').classList.remove('active');
+  document.getElementById('admin-screen').classList.add('active');
+  renderAdminDashboard();
+}
+
+function renderAdminDashboard(filter) {
+  const users    = getUsers();
+  const userKeys = Object.keys(users).filter(u => u !== ADMIN_USERNAME);
+  filter         = (filter || '').toLowerCase().trim();
+
+  /* Aggregate stats */
+  let totalComplete = 0, totalInProgress = 0, totalNotStarted = 0;
+  userKeys.forEach(u => {
+    const st = getUserState(u);
+    const c  = st.completedLessons.length;
+    if (c === LESSONS.length) totalComplete++;
+    else if (c > 0)            totalInProgress++;
+    else                       totalNotStarted++;
+  });
+
+  const ac = document.getElementById('admin-content');
+  ac.innerHTML = `
+    <div class="admin-hero">
+      <div>
+        <h2>Member Progress Dashboard</h2>
+        <p>River Church Middle Course · ${userKeys.length} registered user${userKeys.length!==1?'s':''}</p>
+      </div>
+      <div style="font-size:0.82rem;opacity:0.75;">${new Date().toLocaleDateString('en-US',{weekday:'long',year:'numeric',month:'long',day:'numeric'})}</div>
+    </div>
+
+    <div class="admin-stats">
+      <div class="admin-stat-card"><div class="stat-val">${userKeys.length}</div><div class="stat-lbl">Total Users</div></div>
+      <div class="admin-stat-card"><div class="stat-val" style="color:var(--success)">${totalComplete}</div><div class="stat-lbl">Course Complete</div></div>
+      <div class="admin-stat-card"><div class="stat-val" style="color:var(--blue)">${totalInProgress}</div><div class="stat-lbl">In Progress</div></div>
+      <div class="admin-stat-card"><div class="stat-val" style="color:var(--text-muted)">${userKeys.length - totalComplete - totalInProgress}</div><div class="stat-lbl">Not Started</div></div>
+    </div>
+
+    <div class="admin-section-title">All Users</div>
+    <input class="admin-search" type="text" placeholder="Search by name or username…" value="${esc(filter||'')}" oninput="renderAdminDashboard(this.value)" id="admin-search-box">
+
+    <div class="admin-table-wrap">
+      <table class="admin-table">
+        <thead>
+          <tr>
+            <th>Name</th>
+            <th>Username</th>
+            <th>Progress</th>
+            <th>Status</th>
+            <th>Last Active</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="admin-table-body">
+          ${buildAdminRows(userKeys, filter)}
+        </tbody>
+      </table>
+    </div>`;
+}
+
+function buildAdminRows(userKeys, filter) {
+  const users = getUsers();
+  const rows  = [];
+
+  userKeys.forEach(uname => {
+    const u  = users[uname];
+    const st = getUserState(uname);
+    const c  = st.completedLessons.length;
+    const pct = Math.round((c / LESSONS.length) * 100);
+
+    /* Apply search filter */
+    if (filter && !u.name.toLowerCase().includes(filter) && !uname.includes(filter)) return;
+
+    const status = c === LESSONS.length ? 'complete' : c > 0 ? 'progress' : 'notstarted';
+    const statusBadge = status === 'complete'
+      ? `<span class="badge-complete">Complete</span>`
+      : status === 'progress'
+      ? `<span class="badge-progress">In Progress</span>`
+      : `<span class="badge-notstarted">Not Started</span>`;
+
+    const lastActive = st.lastActive
+      ? new Date(st.lastActive).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})
+      : '—';
+
+    rows.push(`
+      <tr>
+        <td><strong>${esc(u.name)}</strong></td>
+        <td style="color:var(--text-muted);">${esc(uname)}</td>
+        <td>
+          <span class="progress-bar-sm"><span class="progress-bar-sm-fill" style="width:${pct}%"></span></span>
+          <span style="font-size:0.8rem;color:var(--text-muted);">${c}/${LESSONS.length}</span>
+        </td>
+        <td>${statusBadge}</td>
+        <td style="font-size:0.82rem;color:var(--text-muted);">${lastActive}</td>
+        <td style="display:flex;gap:0.5rem;flex-wrap:wrap;">
+          <button class="btn-admin-view" onclick="viewUserDetail('${esc(uname)}')">View Detail</button>
+          <button class="btn-admin-delete" onclick="confirmDeleteUser('${esc(uname)}')">Remove</button>
+        </td>
+      </tr>`);
+  });
+
+  if (rows.length === 0) {
+    return `<tr><td colspan="6" style="text-align:center;padding:2rem;color:var(--text-muted);">No users found.</td></tr>`;
+  }
+  return rows.join('');
+}
+
+function viewUserDetail(uname) {
+  const users = getUsers();
+  const u     = users[uname];
+  if (!u) return;
+  const st    = getUserState(uname);
+  const today = new Date(st.registeredAt||Date.now()).toLocaleDateString('en-US',{year:'numeric',month:'long',day:'numeric'});
+
+  const rows = LESSONS.map(l => {
+    const done  = st.completedLessons.includes(l.id);
+    const qr    = st.quizResults[l.id];
+    const qText = qr ? `Quiz: ${qr.score}/${qr.total} ${qr.passed?'✓ Passed':'✗ Failed'}` : 'Quiz not yet taken';
+    return `
+      <div class="detail-lesson-row">
+        <div class="detail-lesson-num ${done?'done':''}">${done?'✓':l.id}</div>
+        <div class="detail-lesson-title">${esc(l.title)}</div>
+        <div class="detail-quiz-score">${qText}</div>
+      </div>`;
+  }).join('');
+
+  const pct = Math.round((st.completedLessons.length/LESSONS.length)*100);
+
+  document.getElementById('modal-box').innerHTML = `
+    <div class="modal-header">
+      <h3>${esc(u.name)}</h3>
+      <button class="btn-modal-close" onclick="document.getElementById('user-modal').classList.add('hidden')">✕</button>
+    </div>
+    <div style="display:flex;gap:2rem;flex-wrap:wrap;margin-bottom:1.5rem;">
+      <div><div style="font-size:0.75rem;text-transform:uppercase;letter-spacing:0.06em;color:var(--text-muted);margin-bottom:3px;">Username</div><div style="font-weight:500;">${esc(uname)}</div></div>
+      <div><div style="font-size:0.75rem;text-transform:uppercase;letter-spacing:0.06em;color:var(--text-muted);margin-bottom:3px;">Registered</div><div style="font-weight:500;">${today}</div></div>
+      <div><div style="font-size:0.75rem;text-transform:uppercase;letter-spacing:0.06em;color:var(--text-muted);margin-bottom:3px;">Progress</div><div style="font-weight:500;">${st.completedLessons.length} / ${LESSONS.length} lessons (${pct}%)</div></div>
+    </div>
+    <div style="height:6px;background:var(--light-gray);border-radius:3px;overflow:hidden;margin-bottom:1.5rem;">
+      <div style="height:100%;width:${pct}%;background:var(--blue);border-radius:3px;"></div>
+    </div>
+    <div style="font-size:0.8rem;font-weight:600;text-transform:uppercase;letter-spacing:0.06em;color:var(--text-muted);margin-bottom:0.75rem;">Lesson &amp; Quiz Detail</div>
+    ${rows}`;
+
+  document.getElementById('user-modal').classList.remove('hidden');
+}
+
+function closeModal(event) {
+  if (event.target.id === 'user-modal') {
+    document.getElementById('user-modal').classList.add('hidden');
+  }
+}
+
+function confirmDeleteUser(uname) {
+  const users = getUsers();
+  if (!users[uname]) return;
+  const name = users[uname].name;
+  /* Simple confirm dialog — safe, no innerHTML injection */
+  if (!confirm(`Remove user "${name}" (@${uname}) and all their progress? This cannot be undone.`)) return;
+  delete users[uname];
+  saveUsers(users);
+  localStorage.removeItem('mp_state_' + uname);
+  renderAdminDashboard();
+}
+
+/* ══════════════════════════════════════════════════════════
+   KEYBOARD
+══════════════════════════════════════════════════════════ */
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Enter') return;
+  const lf = document.getElementById('login-form');
+  const rf = document.getElementById('register-form');
+  if (lf && !lf.classList.contains('hidden')) doLogin();
+  else if (rf && !rf.classList.contains('hidden')) doRegister();
+});
+
+/* ══════════════════════════════════════════════════════════
+   SESSION RESTORE  — sessionStorage only (tab-scoped)
+══════════════════════════════════════════════════════════ */
+(function init() {
+  /* Admin session restore */
+  if (sessionStorage.getItem('mp_admin_session') === '1') {
+    isAdminSession = true;
+    showAdminPanel();
+    return;
+  }
+  /* User session restore */
+  const saved = sessionStorage.getItem('mp_session');
+  if (!saved) return;
+  try {
+    const s     = JSON.parse(saved);
+    const users = getUsers();
+    if (s.username && users[s.username]) loginUser(s.username, users[s.username].name);
+  } catch(e) { sessionStorage.removeItem('mp_session'); }
+})();
+/* ══════════════════════════════════════════════════════════
+   PASSWORD VISIBILITY TOGGLE
+══════════════════════════════════════════════════════════ */
+function togglePw(inputId, btn) {
+  const input = document.getElementById(inputId);
+  const showing = input.type === 'text';
+  input.type = showing ? 'password' : 'text';
+  /* Swap eye icon: open eye = visible, crossed eye = hidden */
+  btn.querySelector('svg').innerHTML = showing
+    ? '<path d="M17.94 17.94A10.07 10.07 0 0112 20c-7 0-11-8-11-8a18.45 18.45 0 015.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0112 4c7 0 11 8 11 8a18.5 18.5 0 01-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/>'
+    : '<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="4.5"/>';
+  btn.setAttribute('aria-label', showing ? 'Show password' : 'Hide password');
+}
+
+
+</script>
+</body>
+</html>
